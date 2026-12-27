@@ -1,0 +1,13 @@
+:root {
+  --brand-charcoal: #191917;
+  --brand-champagne: #B08D62;
+  --brand-ivory: #F7F5F0;
+  --brand-stone: #E5E0D8;
+  --brand-white: #FFFFFF;
+  --brand-gray: #6B6863;
+  --brand-black: #111110;
+  --brand-success: #426B50;
+  --brand-error: #A94442;
+  --font-editorial: "Playfair Display", Georgia, serif;
+  --font-interface: Inter, system-ui, sans-serif;
+}

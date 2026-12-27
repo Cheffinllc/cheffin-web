@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cheffin
 
-## Getting Started
+The Cheffin website is a responsive Next.js App Router experience for personal
+chef services and culinary gatherings. The homepage uses a locally hosted
+editorial illustration until approved photography is available.
 
-First, run the development server:
+## Development
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Brand configuration
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Update `app/site-config.ts` to change the site details, navigation, or app
+availability state. Official logo files live in `public/Brand/logos/`, and the
+design tokens are sourced from `public/Brand/tokens/brand.css`. The shared
+container and spacing tokens are defined in `app/globals.css`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app status defaults to `development`. Set it to `prelaunch` or `launched`
+when appropriate; both `development` and `prelaunch` display `Coming soon`,
+and the site does not add app-store links.
 
-## Learn More
+The Inter and Playfair Display fonts use Next.js self-hosting without preload
+links. They load on demand to avoid unused-font-preload warnings.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Favicon and Apple touch icon URLs are declared together in `app/layout.tsx`
+metadata to avoid conflicting icon declarations. The supplied ICO contains
+RGB PNG frames that the installed Turbopack decoder cannot process, so the
+site uses the supplied SVG and PNG favicon variants instead.
