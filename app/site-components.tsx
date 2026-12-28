@@ -1,5 +1,12 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import {
+  bookingPath,
+  experiencePath,
+  type ExperienceId,
+} from "./experience-config";
+import { siteConfig } from "./site-config";
 
 type ContainerProps = {
   children: ReactNode;
@@ -79,38 +86,77 @@ export function SectionHeading({
 }
 
 type ExperienceCardProps = {
+  experienceId: ExperienceId;
   title: string;
   description: string;
   imageSrc: string;
   imageAlt: string;
   imagePosition: string;
+  imageSizes?: string;
+  showLinkLabel?: boolean;
 };
 
 export function ExperienceCard({
+  experienceId,
   title,
   description,
   imageSrc,
   imageAlt,
   imagePosition,
+  imageSizes = "(max-width: 420px) calc(100vw - 2.5rem), (max-width: 1020px) calc(50vw - 2rem), (max-width: 1467px) calc(25vw - 3rem), 320px",
+  showLinkLabel = false,
 }: ExperienceCardProps) {
   return (
     <article className="experience-card">
-      <div className="experience-image-wrap">
-        <Image
-          className="experience-image"
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          loading="lazy"
-          sizes="(max-width: 420px) calc(100vw - 2.5rem), (max-width: 1020px) calc(50vw - 2rem), (max-width: 1467px) calc(25vw - 3rem), 320px"
-          style={{ objectPosition: imagePosition }}
-        />
-      </div>
-      <div className="experience-card-copy">
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </div>
+      <Link
+        className="experience-card-link"
+        href={experiencePath(experienceId)}
+      >
+        <div className="experience-image-wrap">
+          <Image
+            className="experience-image"
+            src={imageSrc}
+            alt={imageAlt}
+            fill
+            loading="lazy"
+            sizes={imageSizes}
+            style={{ objectPosition: imagePosition }}
+          />
+        </div>
+        <div className="experience-card-copy">
+          <h3>{title}</h3>
+          <p>{description}</p>
+          {showLinkLabel ? (
+            <span className="text-link experience-card-cta">
+              {siteConfig.labels.exploreExperience}
+              <span aria-hidden="true">↗</span>
+            </span>
+          ) : null}
+        </div>
+      </Link>
     </article>
+  );
+}
+
+type BookingCTAProps = {
+  experienceId: ExperienceId;
+  className?: string;
+  variant?: "dark" | "light";
+};
+
+export function BookingCTA({
+  experienceId,
+  className = "",
+  variant = "dark",
+}: BookingCTAProps) {
+  return (
+    <Link
+      className={`button button-${variant} ${className}`.trim()}
+      href={bookingPath(experienceId)}
+    >
+      {siteConfig.labels.bookExperience}
+      <ArrowIcon />
+    </Link>
   );
 }
 

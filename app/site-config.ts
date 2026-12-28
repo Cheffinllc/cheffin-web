@@ -9,13 +9,38 @@ const labels = {
   exploreExperiences: "Explore Experiences",
   discoverDifference: "Discover the Cheffin Difference",
   getToKnowExperience: "Get to Know the Experience",
+  exploreOurChefs: "Explore Our Chefs",
+  findMyChef: "Find My Chef",
   privateDining: "Private Dining",
   personalMealPrep: "Personal Meal Prep",
   eventsCelebrations: "Events & Celebrations",
   culinaryExperiences: "Culinary Experiences",
   aboutUs: "About Us",
   discoverCheffinApp: "Discover the Cheffin App",
+  exploreExperience: "Explore Experience",
+  browseExperiences: "Browse Experiences",
 } as const;
+
+export const appStatusMessages: Record<
+  AppStatus,
+  { label: string; message: string }
+> = {
+  development: {
+    label: "Coming Soon",
+    message:
+      "We’re shaping a more personal way to experience Cheffin, wherever you are.",
+  },
+  prelaunch: {
+    label: "Coming Soon",
+    message:
+      "A more personal way to plan and enjoy your next great meal is on its way.",
+  },
+  launched: {
+    label: "Now Launched",
+    message:
+      "A little more Cheffin, wherever the day takes you. Store links will appear here when they’re ready.",
+  },
+};
 
 export const siteConfig = {
   labels,
@@ -31,10 +56,10 @@ export const siteConfig = {
   appStatus: "development" as AppStatus,
   copyrightYear: 2026,
   navigation: [
-    { label: labels.experiences, href: "#experiences" },
-    { label: labels.ourChefs, href: "#chefs" },
-    { label: labels.howItWorks, href: "#how-it-works" },
-    { label: labels.cheffinApp, href: "#the-app" },
+    { label: labels.experiences, href: "/experiences" },
+    { label: labels.ourChefs, href: "/our-chefs" },
+    { label: labels.howItWorks, href: "/#how-it-works" },
+    { label: labels.cheffinApp, href: "/#the-app" },
   ],
-  bookingHref: "#experiences",
+  bookingHref: "/#experiences",
 } as const;

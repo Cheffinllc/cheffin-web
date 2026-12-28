@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowIcon,
   AppDeviceFrame,
@@ -8,43 +9,10 @@ import {
   SectionHeading,
   StepCard,
 } from "./site-components";
-import { siteConfig, type AppStatus } from "./site-config";
+import { experienceDefinitions } from "./experience-config";
+import { appStatusMessages, siteConfig } from "./site-config";
+import SiteFooter from "./site-footer";
 import SiteHeader from "./site-header";
-
-const experiences = [
-  {
-    title: siteConfig.labels.privateDining,
-    description: "A thoughtfully prepared dinner, made just for your table.",
-    imageSrc: "/images/editorial/private-dining.png",
-    imageAlt:
-      "Herb-crusted lamb with roasted vegetables served at an intimate dinner table.",
-    imagePosition: "50% 50%",
-  },
-  {
-    title: siteConfig.labels.personalMealPrep,
-    description: "A little more ease, and a lot more good food, all week.",
-    imageSrc: "/images/editorial/meal-prep.png",
-    imageAlt:
-      "Salmon, asparagus, tomatoes, and grains portioned into glass meal containers.",
-    imagePosition: "50% 50%",
-  },
-  {
-    title: siteConfig.labels.eventsCelebrations,
-    description: "Bring everyone together around something wonderful.",
-    imageSrc: "/images/editorial/events-celebrations.png",
-    imageAlt:
-      "A candlelit outdoor dining table arranged with flowers and place settings.",
-    imagePosition: "50% 50%",
-  },
-  {
-    title: siteConfig.labels.culinaryExperiences,
-    description: "Make the occasion about more than what’s on the plate.",
-    imageSrc: "/images/editorial/culinary-experiences.png",
-    imageAlt:
-      "A chef leads guests through a hands-on cooking experience in a kitchen.",
-    imagePosition: "50% 50%",
-  },
-];
 
 const steps = [
   {
@@ -67,26 +35,8 @@ const steps = [
   },
 ];
 
-const appMessages: Record<AppStatus, { label: string; message: string }> = {
-  development: {
-    label: "Coming Soon",
-    message:
-      "We’re shaping a more personal way to experience Cheffin, wherever you are.",
-  },
-  prelaunch: {
-    label: "Coming Soon",
-    message:
-      "A more personal way to plan and enjoy your next great meal is on its way.",
-  },
-  launched: {
-    label: "Now Launched",
-    message:
-      "A little more Cheffin, wherever the day takes you. Store links will appear here when they’re ready.",
-  },
-} as const;
-
 export default function Home() {
-  const appMessage = appMessages[siteConfig.appStatus];
+  const appMessage = appStatusMessages[siteConfig.appStatus];
 
   return (
     <>
@@ -156,8 +106,16 @@ export default function Home() {
               id="experiences-title"
             />
             <div className="experience-grid">
-              {experiences.map((experience) => (
-                <ExperienceCard key={experience.title} {...experience} />
+              {experienceDefinitions.map((experience) => (
+                <ExperienceCard
+                  key={experience.id}
+                  experienceId={experience.id}
+                  title={experience.title}
+                  description={experience.cardDescription}
+                  imageSrc={experience.imageSrc}
+                  imageAlt={experience.imageAlt}
+                  imagePosition={experience.imagePosition}
+                />
               ))}
             </div>
             <p className="section-footnote">
@@ -193,10 +151,10 @@ export default function Home() {
                 and culinary talent together to create experiences that feel
                 considered, comfortable and distinctly personal.
               </p>
-              <a className="text-link" href="#how-it-works">
+              <Link className="text-link" href="/our-chefs">
                 {siteConfig.labels.getToKnowExperience}{" "}
                 <span aria-hidden="true">↗</span>
-              </a>
+              </Link>
             </div>
           </Container>
         </section>
@@ -357,69 +315,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="site-footer">
-        <Container>
-          <div className="footer-main">
-            <a
-              className="brand-logo-link footer-brand-logo"
-              href="#top"
-              aria-label={`${siteConfig.brandName} home`}
-            >
-              <Image
-                className="brand-wordmark footer-wordmark"
-                src={siteConfig.logos.wordmarkOnLight}
-                alt=""
-                width={440}
-                height={140}
-              />
-            </a>
-            <p className="footer-heading footer-tagline">
-              {siteConfig.tagline}
-            </p>
-            <p className="footer-brand-copy">
-              Remarkable chefs.
-              <br />
-              Personal experiences.
-              <br />
-              Wherever life happens.
-            </p>
-            <h2 className="footer-heading footer-heading--explore">Explore</h2>
-            <nav
-              className="footer-links footer-links--explore"
-              aria-label="Explore"
-            >
-              <a href="#experiences">{siteConfig.labels.experiences}</a>
-              <a href="#chefs">{siteConfig.labels.ourChefs}</a>
-              <a href="#how-it-works">{siteConfig.labels.howItWorks}</a>
-            </nav>
-            <h2 className="footer-heading footer-heading--cheffin">Cheffin</h2>
-            <nav
-              className="footer-links footer-links--cheffin"
-              aria-label="Cheffin"
-            >
-              <a href="#chefs">{siteConfig.labels.aboutUs}</a>
-              <a href="#the-app">{siteConfig.labels.cheffinApp}</a>
-              <a href="#experiences">{siteConfig.labels.bookExperience}</a>
-            </nav>
-            <h2 className="footer-heading footer-heading--app">
-              {appMessage.label}
-            </h2>
-            <div className="footer-links footer-links--app">
-              <a href="#the-app">
-                {siteConfig.labels.discoverCheffinApp}{" "}
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>
-              © {siteConfig.copyrightYear} {siteConfig.brandName}. All rights
-              reserved.
-            </span>
-            <span>Made for gathering.</span>
-          </div>
-        </Container>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

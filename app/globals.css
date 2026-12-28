@@ -1372,3 +1372,1281 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+.experience-card-link {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.experience-card-copy {
+  flex: 1;
+}
+
+.experience-card-cta {
+  margin-top: 0.9rem;
+  padding-bottom: 0;
+}
+
+.experience-directory-intro {
+  padding-block: clamp(4rem, 8vw, 7rem) clamp(2.5rem, 4vw, 4rem);
+  background: var(--color-ivory);
+}
+
+.experience-directory-intro h1 {
+  max-width: 850px;
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.experience-directory-description {
+  max-width: 680px;
+  margin: 1.4rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 1rem;
+}
+
+.experience-directory-listing {
+  padding-block: 0 var(--section-space);
+  background: var(--color-white);
+}
+
+.experience-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+.experience-directory-grid .experience-card {
+  min-width: 0;
+}
+
+.breadcrumbs {
+  margin-bottom: clamp(1.4rem, 2.5vw, 2rem);
+  color: var(--color-ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.breadcrumbs li + li::before {
+  color: var(--color-champagne-text);
+  content: "/";
+}
+
+.breadcrumbs a {
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2rem;
+}
+
+.breadcrumbs a:hover {
+  color: var(--color-charcoal);
+  text-decoration-color: var(--color-champagne);
+}
+
+.experience-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-ivory);
+}
+
+.experience-hero--overlay {
+  display: grid;
+  height: clamp(480px, 42vw, 760px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.experience-hero-media {
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.experience-hero-image {
+  object-fit: cover;
+}
+
+.experience-hero-gradient {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.experience-hero[data-gradient="private-dining"] .experience-hero-gradient {
+  background: linear-gradient(
+    90deg,
+    rgb(25 25 23 / 82%) 0%,
+    rgb(25 25 23 / 68%) 25%,
+    rgb(25 25 23 / 36%) 43%,
+    rgb(25 25 23 / 8%) 60%,
+    transparent 73%
+  );
+}
+
+.experience-hero[data-gradient="meal-prep"] .experience-hero-gradient {
+  background: linear-gradient(
+    90deg,
+    rgb(247 245 240 / 96%) 0%,
+    rgb(247 245 240 / 86%) 24%,
+    rgb(247 245 240 / 60%) 42%,
+    rgb(247 245 240 / 18%) 60%,
+    transparent 74%
+  );
+}
+
+.experience-hero[data-gradient="events-celebrations"]
+  .experience-hero-gradient {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(25 25 23 / 76%) 0%,
+      rgb(25 25 23 / 58%) 25%,
+      rgb(25 25 23 / 28%) 44%,
+      transparent 68%
+    ),
+    linear-gradient(180deg, rgb(25 25 23 / 12%), transparent 38%);
+}
+
+.experience-hero-copy {
+  z-index: 2;
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  min-width: 0;
+  color: var(--color-charcoal);
+}
+
+.experience-hero-copy-inner {
+  width: min(540px, calc(100% - 2 * var(--page-gutter)));
+  margin-right: auto;
+  margin-left: var(--page-gutter);
+}
+
+.experience-hero[data-text-position="top-left"] .experience-hero-copy {
+  align-items: flex-start;
+  padding-top: clamp(2rem, 5vw, 4.5rem);
+}
+
+.experience-hero[data-text-position="top-left"] .experience-hero-copy-inner {
+  width: min(500px, calc(100% - 2 * var(--page-gutter)));
+}
+
+.experience-hero[data-text-theme="light"] .experience-hero-copy {
+  color: var(--color-white);
+}
+
+.experience-hero .breadcrumbs {
+  color: inherit;
+}
+
+.experience-hero .breadcrumbs li + li::before {
+  color: currentColor;
+  opacity: 0.78;
+}
+
+.experience-hero .breadcrumbs a:hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
+.experience-hero .eyebrow {
+  margin-bottom: 0.9rem;
+}
+
+.experience-hero-copy h1 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 4.3vw, 4.6rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+}
+
+.experience-editorial-headline {
+  max-width: 34rem;
+  margin: 0.8rem 0 0;
+  color: var(--color-champagne-text);
+  font-family: var(--font-editorial);
+  font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+  font-style: italic;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+.experience-hero[data-text-theme="light"] .experience-editorial-headline {
+  color: var(--color-white);
+}
+
+.experience-hero-description {
+  max-width: 35rem;
+  margin: 1rem 0 1.5rem;
+  color: var(--color-ink-soft);
+  font-size: 0.9rem;
+}
+
+.experience-hero[data-text-theme="light"] .experience-hero-description {
+  color: rgb(255 255 255 / 92%);
+}
+
+.experience-hero--editorial-below .experience-hero-media {
+  aspect-ratio: 3 / 1;
+}
+
+.experience-hero--editorial-below .experience-hero-copy {
+  display: block;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  background: var(--color-ivory);
+}
+
+.experience-hero--editorial-below .experience-hero-copy-inner {
+  width: min(
+    var(--container-width),
+    calc(100% - 2 * var(--page-gutter))
+  );
+  margin-inline: auto;
+}
+
+@media (max-width: 1100px) {
+  .experience-hero--overlay {
+    display: block;
+    height: auto;
+  }
+
+  .experience-hero--overlay .experience-hero-media,
+  .experience-hero--editorial-below .experience-hero-media {
+    aspect-ratio: 3 / 1;
+  }
+
+  .experience-hero--overlay .experience-hero-gradient {
+    background: linear-gradient(
+      180deg,
+      transparent 48%,
+      rgb(247 245 240 / 62%) 78%,
+      var(--color-ivory) 100%
+    );
+  }
+
+  .experience-hero--overlay .experience-hero-copy,
+  .experience-hero--overlay[data-text-theme="light"] .experience-hero-copy {
+    display: block;
+    padding-block: 0 3rem;
+    color: var(--color-charcoal);
+    background: var(--color-ivory);
+  }
+
+  .experience-hero--overlay[data-text-position="top-left"] .experience-hero-copy {
+    padding-top: 0;
+  }
+
+  .experience-hero--overlay .experience-hero-copy-inner,
+  .experience-hero--overlay[data-text-position="top-left"]
+    .experience-hero-copy-inner {
+    width: min(760px, calc(100% - 2 * var(--page-gutter)));
+    margin-inline: auto;
+  }
+
+  .experience-hero--overlay[data-text-theme="light"]
+    .experience-editorial-headline {
+    color: var(--color-champagne-text);
+  }
+
+  .experience-hero--overlay[data-text-theme="light"]
+    .experience-hero-description {
+    color: var(--color-ink-soft);
+  }
+
+  .experience-hero--editorial-below .experience-hero-copy {
+    padding-top: clamp(2rem, 5vw, 3.5rem);
+  }
+}
+
+.experience-story {
+  background: var(--color-ivory);
+}
+
+.experience-story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(2rem, 7vw, 7rem);
+}
+
+.experience-story h2 {
+  max-width: 19ch;
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.3rem, 4vw, 3.8rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.experience-story-grid > p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 1rem;
+}
+
+.experience-details {
+  background: var(--color-white);
+}
+
+.experience-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2.5rem, 7vw, 7rem);
+}
+
+.experience-details-grid > section {
+  min-width: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.experience-details h2,
+.booking-pathways h2 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.8rem, 2.7vw, 2.6rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+
+.experience-details-grid > section > p:not(.eyebrow) {
+  max-width: 34rem;
+  margin: 0.9rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 0.84rem;
+}
+
+.experience-detail-list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.experience-detail-list li {
+  position: relative;
+  padding: 0 0 0.8rem 1.1rem;
+  border-bottom: 1px solid rgb(25 25 23 / 8%);
+  color: var(--color-ink-soft);
+  font-size: 0.82rem;
+}
+
+.experience-detail-list li::before {
+  position: absolute;
+  top: 0.7rem;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-champagne);
+  content: "";
+}
+
+.experience-process {
+  background: var(--color-ivory);
+}
+
+.experience-faq {
+  background: var(--color-white);
+}
+
+.experience-faq-container {
+  max-width: 940px;
+}
+
+.experience-faq-list {
+  border-top: 1px solid var(--color-line);
+}
+
+.experience-faq-item {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.experience-faq-item summary {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+}
+
+.experience-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.experience-faq-item summary::after {
+  flex: 0 0 auto;
+  color: var(--color-champagne-text);
+  content: "+";
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.experience-faq-item[open] summary::after {
+  content: "−";
+}
+
+.experience-faq-item > p {
+  max-width: 740px;
+  margin: 0 2rem 1.2rem 0;
+  color: var(--color-ink-soft);
+  font-size: 0.84rem;
+}
+
+.experience-related {
+  background: var(--color-ivory);
+}
+
+.related-experience-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.experience-final-cta {
+  padding-block: clamp(4rem, 8vw, 7rem);
+  background: var(--color-stone);
+  text-align: center;
+}
+
+.experience-final-cta .eyebrow {
+  justify-content: center;
+}
+
+.experience-final-cta h2 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.3rem, 4.5vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.experience-final-cta > .container > p:not(.eyebrow) {
+  max-width: 620px;
+  margin: 1rem auto 1.5rem;
+  color: var(--color-ink-soft);
+  font-size: 0.88rem;
+}
+
+.booking-interim {
+  min-height: 65vh;
+  background: var(--color-ivory);
+}
+
+.booking-interim > .container > .breadcrumbs {
+  margin-bottom: 2rem;
+}
+
+.booking-interim > .container > .eyebrow {
+  margin-bottom: 0.9rem;
+}
+
+.booking-interim h1 {
+  max-width: 900px;
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 5.5vw, 5rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.booking-interim-intro {
+  max-width: 720px;
+  margin: 1.2rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 1rem;
+}
+
+.booking-pathways {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(3rem, 6vw, 5rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.booking-pathways .eyebrow {
+  margin-bottom: 0.8rem;
+}
+
+.booking-pathway-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.booking-pathway {
+  padding-top: 1.1rem;
+  border-top: 1px solid rgb(25 25 23 / 12%);
+}
+
+.booking-pathway h3 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.booking-pathway p {
+  margin: 0.75rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 0.8rem;
+}
+
+.booking-interim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem 2rem;
+  margin-top: 2.5rem;
+}
+
+.chef-landing-hero {
+  position: relative;
+  min-height: clamp(560px, 50vw, 960px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-stone);
+}
+
+.chef-landing-hero-visual {
+  position: absolute;
+  inset: 0;
+}
+
+.chef-landing-hero-visual::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    270deg,
+    var(--color-ivory) 0%,
+    rgb(247 245 240 / 96%) 24%,
+    rgb(247 245 240 / 82%) 38%,
+    rgb(247 245 240 / 42%) 53%,
+    transparent 73%
+  );
+  content: "";
+}
+
+.chef-landing-hero-image {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+.chef-landing-hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: inherit;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: clamp(4rem, 8vw, 7rem);
+}
+
+.chef-landing-hero-copy {
+  width: min(100%, 530px);
+}
+
+.chef-landing-hero-copy h1 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(3rem, 5vw, 5.25rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+}
+
+.chef-landing-hero-copy > p:not(.eyebrow) {
+  max-width: 470px;
+  margin: 1.35rem 0 1.6rem;
+  color: var(--color-ink-soft);
+  font-size: 0.95rem;
+}
+
+.chef-landing-hero-note {
+  margin: 0.8rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 0.68rem;
+}
+
+.chef-pathways {
+  background: var(--color-ivory);
+}
+
+.chef-pathways-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 7vw, 7rem);
+}
+
+.chef-pathway {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.chef-pathway h2 {
+  max-width: 15ch;
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2rem, 3vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+}
+
+.chef-pathway p {
+  max-width: 34rem;
+  margin: 1rem 0 1.4rem;
+  color: var(--color-ink-soft);
+}
+
+.chef-pathway .button {
+  min-width: 13.5rem;
+  margin-top: auto;
+}
+
+.chef-editorial-note {
+  margin: 2.5rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 0.72rem;
+}
+
+.chef-discovery,
+.chef-concierge,
+.chef-profile {
+  min-height: 65vh;
+  background: var(--color-ivory);
+}
+
+.chef-discovery > .container > .breadcrumbs,
+.chef-concierge > .container > .breadcrumbs,
+.chef-profile > .container > .breadcrumbs {
+  margin-bottom: 2rem;
+}
+
+.chef-page-heading {
+  max-width: 850px;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.chef-page-heading .eyebrow {
+  margin-bottom: 0.9rem;
+}
+
+.chef-page-heading h1 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 5.5vw, 5rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.chef-page-heading > p:not(.eyebrow) {
+  max-width: 720px;
+  margin: 1.2rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 1rem;
+}
+
+.chef-filter-panel {
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--color-line);
+}
+
+.chef-directory-loading {
+  min-height: 3rem;
+  color: var(--color-ink-soft);
+  font-size: 0.82rem;
+}
+
+.chef-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.chef-filter-field,
+.concierge-field {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.chef-filter-field label,
+.concierge-field label {
+  color: var(--color-charcoal);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.chef-filter-field input,
+.chef-filter-field select,
+.concierge-field input,
+.concierge-field select,
+.concierge-field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgb(25 25 23 / 22%);
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--color-charcoal);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.chef-filter-field input:focus-visible,
+.chef-filter-field select:focus-visible,
+.concierge-field input:focus-visible,
+.concierge-field select:focus-visible,
+.concierge-field textarea:focus-visible {
+  outline: 2px solid var(--color-charcoal);
+  outline-offset: 2px;
+}
+
+.chef-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1.2rem;
+}
+
+.chef-filter-actions .button {
+  min-height: 2.8rem;
+  padding: 0.7rem 1.1rem;
+}
+
+.chef-filter-clear {
+  color: var(--color-ink-soft);
+  font-size: 0.78rem;
+  text-underline-offset: 0.2rem;
+}
+
+.chef-results-heading {
+  margin: 0 0 1.4rem;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.7rem, 2.5vw, 2.35rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
+.chef-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+.chef-directory-card {
+  min-width: 0;
+  border: 1px solid rgb(25 25 23 / 10%);
+  background: var(--color-white);
+}
+
+.chef-directory-card-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.chef-directory-card-link:hover .chef-directory-card-title {
+  text-decoration: underline;
+  text-decoration-color: var(--color-champagne);
+  text-underline-offset: 0.25rem;
+}
+
+.chef-directory-portrait,
+.chef-profile-portrait {
+  display: grid;
+  min-height: 15rem;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--color-stone);
+  color: var(--color-ink-soft);
+  text-align: center;
+}
+
+.chef-directory-portrait img,
+.chef-profile-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chef-directory-portrait {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chef-development-label {
+  display: inline-flex;
+  margin-bottom: 0.8rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--color-champagne);
+  color: var(--color-champagne-text);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.chef-directory-card-copy {
+  padding: 1.25rem 1.3rem 1.5rem;
+}
+
+.chef-directory-card-title {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.chef-directory-card-copy > p {
+  margin: 0.8rem 0 0;
+  color: var(--color-ink-soft);
+  font-size: 0.78rem;
+}
+
+.chef-market-list,
+.chef-specialty-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chef-market-list li,
+.chef-specialty-list li {
+  color: var(--color-ink-soft);
+  font-size: 0.7rem;
+}
+
+.chef-market-list li + li::before,
+.chef-specialty-list li + li::before {
+  margin-right: 0.45rem;
+  color: var(--color-champagne-text);
+  content: "·";
+}
+
+.chef-empty-state {
+  max-width: 780px;
+  padding-block: 2rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.chef-empty-state h2 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 400;
+}
+
+.chef-empty-state p {
+  max-width: 650px;
+  color: var(--color-ink-soft);
+}
+
+.chef-empty-state .button {
+  margin-top: 0.5rem;
+}
+
+.chef-concierge-grid,
+.chef-profile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.chef-concierge-aside {
+  max-width: 470px;
+}
+
+.chef-concierge-aside h2,
+.chef-profile-section h2 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.chef-concierge-aside p,
+.chef-profile-section > p {
+  color: var(--color-ink-soft);
+}
+
+.chef-concierge-form-wrap {
+  min-width: 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.chef-concierge-form-wrap h2 {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-editorial);
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+.chef-concierge-privacy {
+  margin: 0 0 1.5rem;
+  color: var(--color-ink-soft);
+  font-size: 0.75rem;
+}
+
+.concierge-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.concierge-field--wide {
+  grid-column: 1 / -1;
+}
+
+.concierge-field textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.concierge-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.concierge-form-actions button[type="reset"] {
+  padding: 0.6rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+.concierge-draft-status {
+  margin: 1rem 0 0;
+  color: var(--color-champagne-text);
+  font-size: 0.82rem;
+}
+
+.chef-profile-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.chef-profile-heading h1 {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 5.5vw, 5rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.chef-profile-grid {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+}
+
+.chef-profile-grid--no-portrait {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chef-profile-portrait {
+  min-height: 23rem;
+  aspect-ratio: 4 / 5;
+}
+
+.booking-selection-context {
+  max-width: 760px;
+  margin-top: 2rem;
+  padding: 1.3rem 0;
+  border-block: 1px solid var(--color-line);
+}
+
+.booking-selection-context .eyebrow {
+  margin-bottom: 0.7rem;
+}
+
+.booking-selection-context h2 {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-editorial);
+  font-size: 1.65rem;
+  font-weight: 400;
+}
+
+.booking-selection-context dl {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.booking-selection-context dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.6fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.booking-selection-context dt {
+  color: var(--color-ink-soft);
+  font-size: 0.78rem;
+}
+
+.booking-selection-context dd {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.booking-context-notice {
+  max-width: 760px;
+  margin-top: 1.5rem;
+  color: var(--color-champagne-text);
+  font-size: 0.82rem;
+}
+
+.chef-profile-sections {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+.chef-profile-section {
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.chef-profile-section .eyebrow {
+  margin-bottom: 0.7rem;
+}
+
+.chef-profile-section ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--color-ink-soft);
+}
+
+.chef-experience-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.chef-experience-choice {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  text-decoration: none;
+}
+
+.chef-experience-choice:hover {
+  border-color: var(--color-champagne);
+}
+
+.chef-experience-choice span:first-child {
+  font-family: var(--font-editorial);
+  font-size: 1.1rem;
+}
+
+.chef-experience-choice span:last-child {
+  color: var(--color-champagne-text);
+  font-size: 0.7rem;
+}
+
+.chef-not-found {
+  min-height: 65vh;
+  background: var(--color-ivory);
+}
+
+.chef-not-found h1 {
+  max-width: 800px;
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(2.7rem, 5vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+}
+
+.chef-not-found p {
+  max-width: 620px;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 900px) {
+  .experience-story-grid,
+  .experience-details-grid,
+  .booking-pathways,
+  .chef-concierge-grid,
+  .chef-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .experience-story-grid {
+    gap: 1.5rem;
+  }
+
+  .related-experience-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-pathway-grid {
+    gap: 1.25rem;
+  }
+
+  .chef-landing-hero {
+    min-height: auto;
+    background: var(--color-ivory);
+  }
+
+  .chef-landing-hero-visual {
+    position: relative;
+    aspect-ratio: 2 / 1;
+  }
+
+  .chef-landing-hero-visual::after {
+    display: none;
+  }
+
+  .chef-landing-hero-content {
+    min-height: 0;
+    padding-block: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .chef-landing-hero-copy {
+    width: 100%;
+  }
+
+  .chef-landing-hero-copy h1 {
+    font-size: clamp(2.7rem, 7vw, 4.5rem);
+  }
+
+  .chef-profile-portrait {
+    max-height: 30rem;
+  }
+
+  .chef-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chef-directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .experience-directory-intro {
+    padding-top: 3.5rem;
+  }
+
+  .experience-directory-grid,
+  .related-experience-grid,
+  .booking-pathway-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chef-pathways-grid,
+  .chef-directory-grid,
+  .concierge-form-grid,
+  .chef-experience-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chef-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chef-profile-portrait {
+    min-height: 16rem;
+    aspect-ratio: 4 / 3;
+  }
+
+  .booking-selection-context dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .experience-hero-copy h1 {
+    font-size: clamp(2.35rem, 10vw, 3.5rem);
+  }
+
+  .experience-details-grid {
+    gap: 2.75rem;
+  }
+
+  .booking-interim-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

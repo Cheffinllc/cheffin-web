@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { siteConfig } from "./site-config";
 import { Button } from "./site-components";
@@ -28,7 +29,11 @@ export default function SiteHeader() {
         onKeyDown={handleKeyDown}
       >
         <div className="container nav-inner">
-          <a className="brand-logo-link" href="#top" aria-label={`${siteConfig.brandName} home`}>
+          <Link
+            className="brand-logo-link"
+            href="/#top"
+            aria-label={`${siteConfig.brandName} home`}
+          >
             <Image
               className="brand-wordmark header-wordmark"
               src={siteConfig.logos.wordmarkOnLight}
@@ -36,7 +41,7 @@ export default function SiteHeader() {
               width={440}
               height={140}
             />
-          </a>
+          </Link>
 
           <nav
             id="primary-navigation"
@@ -44,9 +49,9 @@ export default function SiteHeader() {
             aria-label="Main navigation"
           >
             {siteConfig.navigation.map((item) => (
-              <a key={item.href} href={item.href} onClick={closeMenu}>
+              <Link key={item.href} href={item.href} onClick={closeMenu}>
                 {item.label}
-              </a>
+              </Link>
             ))}
             <Button
               className="mobile-booking-link"
