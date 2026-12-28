@@ -1,23 +1,40 @@
 export type AppStatus = "development" | "prelaunch" | "launched";
 
+const labels = {
+  experiences: "Experiences",
+  ourChefs: "Our Chefs",
+  howItWorks: "How It Works",
+  cheffinApp: "Cheffin App",
+  bookExperience: "Book an Experience",
+  exploreExperiences: "Explore Experiences",
+  discoverDifference: "Discover the Cheffin Difference",
+  getToKnowExperience: "Get to Know the Experience",
+  privateDining: "Private Dining",
+  personalMealPrep: "Personal Meal Prep",
+  eventsCelebrations: "Events & Celebrations",
+  culinaryExperiences: "Culinary Experiences",
+  aboutUs: "About Us",
+  discoverCheffinApp: "Discover the Cheffin App",
+} as const;
+
 export const siteConfig = {
+  labels,
   brandName: "Cheffin",
   tagline: "THE PERSONAL CHEF EXPERIENCE",
-  title: "Cheffin | Personal chef experiences",
-  description:
-    "Remarkable chefs. Personal experiences. Wherever life happens. Discover a more personal way to dine with Cheffin.",
+  title: "Cheffin | Personal Chef Experiences",
+  description: `Remarkable chefs. Personal experiences. Wherever life happens. Learn about the upcoming ${labels.cheffinApp} and a more personal way to dine.`,
   announcement: "A new way to experience Cheffin is coming.",
   logos: {
-    wordmarkOnLight: "/Brand/logos/wordmark-light.svg",
-    signatureCOnLight: "/Brand/logos/emblem-black.svg",
+    wordmarkOnLight: "/brand/logos/wordmark-light.svg",
+    signatureCOnLight: "/brand/logos/emblem-black.svg",
   },
   appStatus: "development" as AppStatus,
   copyrightYear: 2026,
   navigation: [
-    { label: "Experiences", href: "#experiences" },
-    { label: "Our chefs", href: "#chefs" },
-    { label: "How it works", href: "#how-it-works" },
-    { label: "The app", href: "#the-app" },
+    { label: labels.experiences, href: "#experiences" },
+    { label: labels.ourChefs, href: "#chefs" },
+    { label: labels.howItWorks, href: "#how-it-works" },
+    { label: labels.cheffinApp, href: "#the-app" },
   ],
   bookingHref: "#experiences",
 } as const;

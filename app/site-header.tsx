@@ -53,12 +53,12 @@ export default function SiteHeader() {
               href={siteConfig.bookingHref}
               onClick={closeMenu}
             >
-              Book an experience
+              {siteConfig.labels.bookExperience}
             </Button>
           </nav>
 
           <Button className="nav-booking" href={siteConfig.bookingHref}>
-            Book an experience
+            {siteConfig.labels.bookExperience}
           </Button>
 
           <button

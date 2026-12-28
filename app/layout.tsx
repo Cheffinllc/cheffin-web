@@ -23,23 +23,23 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/Brand/digital/favicon.svg",
+        url: "/brand/digital/favicon.svg",
         type: "image/svg+xml",
       },
       {
-        url: "/Brand/digital/favicon-32.png",
+        url: "/brand/digital/favicon-32.png",
         type: "image/png",
         sizes: "32x32",
       },
       {
-        url: "/Brand/digital/favicon-16.png",
+        url: "/brand/digital/favicon-16.png",
         type: "image/png",
         sizes: "16x16",
       },
     ],
     apple: [
       {
-        url: "/Brand/digital/favicon-180.png",
+        url: "/brand/digital/favicon-180.png",
         type: "image/png",
         sizes: "180x180",
       },

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 type ContainerProps = {
@@ -80,20 +81,30 @@ export function SectionHeading({
 type ExperienceCardProps = {
   title: string;
   description: string;
-  artwork: "dining" | "meal-prep" | "celebrations" | "culinary";
+  imageSrc: string;
+  imageAlt: string;
+  imagePosition: string;
 };
 
 export function ExperienceCard({
   title,
   description,
-  artwork,
+  imageSrc,
+  imageAlt,
+  imagePosition,
 }: ExperienceCardProps) {
   return (
     <article className="experience-card">
-      <div className={`experience-art experience-art--${artwork}`} aria-hidden="true">
-        <span className="art-vessel" />
-        <span className="art-detail" />
-        <span className="art-line" />
+      <div className="experience-image-wrap">
+        <Image
+          className="experience-image"
+          src={imageSrc}
+          alt={imageAlt}
+          fill
+          loading="lazy"
+          sizes="(max-width: 420px) calc(100vw - 2.5rem), (max-width: 1020px) calc(50vw - 2rem), (max-width: 1467px) calc(25vw - 3rem), 320px"
+          style={{ objectPosition: imagePosition }}
+        />
       </div>
       <div className="experience-card-copy">
         <h3>{title}</h3>
@@ -116,5 +127,40 @@ export function StepCard({ number, title, description }: StepCardProps) {
       <h3>{title}</h3>
       <p>{description}</p>
     </article>
+  );
+}
+
+type AppDeviceFrameProps = {
+  label: string;
+  className?: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  children?: ReactNode;
+};
+
+export function AppDeviceFrame({
+  label,
+  className = "",
+  imageSrc,
+  imageAlt = "",
+  children,
+}: AppDeviceFrameProps) {
+  return (
+    <div className={`app-device ${className}`.trim()}>
+      <div className="app-device-screen" role="img" aria-label={label}>
+        {imageSrc ? (
+          <Image
+            className="app-device-screenshot"
+            src={imageSrc}
+            alt={imageAlt}
+            fill
+            sizes="(max-width: 460px) 48vw, 220px"
+          />
+        ) : (
+          children
+        )}
+      </div>
+      <span className="app-device-island" aria-hidden="true" />
+    </div>
   );
 }
