@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "./site-config";
+import ApplicationPromotionPopup from "./application-promotion-popup";
+import { AuthProvider } from "@/lib/auth-context";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -54,7 +57,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${playfair.variable}`}
       data-scroll-behavior="smooth"
     >
-      <body>{children}</body>
+      <body>
+        <AuthProvider>
+          {children}
+          <Suspense fallback={null}>
+            <ApplicationPromotionPopup />
+          </Suspense>
+        </AuthProvider>
+      </body>
     </html>
   );
 }

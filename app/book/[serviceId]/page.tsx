@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import Link from "next/link";
+import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
-import { ArrowIcon, Container } from "../../site-components";
+import { Container } from "../../site-components";
 import {
   experienceDefinitions,
-  experiencePath,
   getExperienceById,
 } from "../../experience-config";
-import { BookingSelectionContext } from "../../booking-selection-context";
-import { siteConfig } from "../../site-config";
+import { BookingQuestionnaire } from "../../booking-questionnaire";
+import { findChefById } from "../../chef-data";
 import SiteFooter from "../../site-footer";
 import SiteHeader from "../../site-header";
 
@@ -17,6 +15,8 @@ type BookingPageProps = {
   params: Promise<{ serviceId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export const instant = false;
 
 export function generateStaticParams() {
   return experienceDefinitions.map(({ id }) => ({ serviceId: id }));
@@ -34,7 +34,7 @@ export async function generateMetadata({
 
   return {
     title: `Plan ${experience.title} | Cheffin`,
-    description: `Continue to the interim planning page for ${experience.title}. Online booking is not active and no reservation can be made.`,
+    description: `Plan the details of ${experience.title} with Cheffin's booking questionnaire.`,
   };
 }
 
@@ -48,6 +48,42 @@ export default async function BookingInterimPage({
   if (!experience) {
     notFound();
   }
+  const query = await searchParams;
+  const requestedChefId =
+    typeof query.chefId === "string" ? query.chefId.trim().slice(0, 100) : "";
+  const requestedMarketId =
+    typeof query.market === "string" ? query.market.trim().slice(0, 100) : "";
+  const discoveryPathValue =
+    typeof query.discoveryPath === "string" ? query.discoveryPath : "";
+  const discoveryPath =
+    discoveryPathValue === "concierge" || discoveryPathValue === "marketplace"
+      ? discoveryPathValue
+      : undefined;
+  const draftId =
+    typeof query.draftId === "string" ? query.draftId.trim().slice(0, 100) : undefined;
+  const stageValue =
+    typeof query.stage === "string" ? query.stage : "";
+  const chef =
+    /^[a-z0-9-]{1,80}$/.test(requestedChefId)
+      ? await findChefById(requestedChefId)
+      : undefined;
+  const chefContext =
+    chef &&
+    chef.experienceIds.includes(experience.canonicalId)
+      ? {
+          chefId: chef.id,
+          chefName: chef.name,
+          developmentOnly: chef.developmentOnly === true,
+          experienceIds: chef.experienceIds,
+          marketIds: chef.serviceMarkets
+            .filter(
+              (market) =>
+                market.verificationStatus === "verified" ||
+                chef.developmentOnly,
+            )
+            .map((market) => market.id),
+        }
+      : undefined;
 
   return (
     <>
@@ -58,93 +94,32 @@ export default async function BookingInterimPage({
 
       <main id="main-content">
         <section
-          className="booking-interim section-space"
-          aria-labelledby="booking-interim-title"
+          className={`booking-questionnaire-page booking-questionnaire-page--${experience.canonicalId}`}
+          aria-labelledby="booking-page-title"
+          style={{
+            "--booking-photo": `url("${experience.imageSrc}")`,
+            "--booking-photo-position": experience.imagePosition,
+          } as CSSProperties}
         >
           <Container>
-            <nav className="breadcrumbs" aria-label="Breadcrumb">
-              <ol>
-                <li>
-                  <Link href="/">Home</Link>
-                </li>
-                <li>
-                  <Link href="/experiences">
-                    {siteConfig.labels.experiences}
-                  </Link>
-                </li>
-                <li>
-                  <Link href={experiencePath(experience.id)}>
-                    {experience.title}
-                  </Link>
-                </li>
-                <li aria-current="page">Booking</li>
-              </ol>
-            </nav>
-
-            <p className="eyebrow">
-              <span className="eyebrow-line" aria-hidden="true" />
-              Booking In Development
-            </p>
-            <h1 id="booking-interim-title">
-              Planning {experience.title}
+            <h1 className="sr-only" id="booking-page-title">
+              Plan {experience.title}
             </h1>
-            <p className="booking-interim-intro">
-              Your selected experience is carried forward on this page. Online
-              booking is not active: no request has been sent, no chef has been
-              selected and no reservation has been made.
-            </p>
-
-            <Suspense fallback={null}>
-              <BookingSelectionContext
-                experienceTitle={experience.title}
-                searchParams={searchParams}
-              />
-            </Suspense>
-
-            <section
-              className="booking-pathways"
-              aria-labelledby="booking-pathways-title"
-            >
-              <div>
-                <p className="eyebrow">
-                  <span className="eyebrow-line" aria-hidden="true" />
-                  Planned For The Future
-                </p>
-                <h2 id="booking-pathways-title">
-                  Two Ways to Plan With Cheffin
-                </h2>
-              </div>
-              <div className="booking-pathway-grid">
-                <article className="booking-pathway">
-                  <h3>Marketplace Chef Discovery</h3>
-                  <p>
-                    A future path to explore chefs and find a fit for your
-                    selected experience. Not available yet.
-                  </p>
-                </article>
-                <article className="booking-pathway">
-                  <h3>Concierge-Assisted Booking</h3>
-                  <p>
-                    A future path to plan with support from a Cheffin
-                    concierge. Not available yet.
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            <div className="booking-interim-actions">
-              <Link
-                className="button button-dark"
-                href={experiencePath(experience.id)}
-              >
-                Return to {experience.title}
-                <ArrowIcon />
-              </Link>
-              <Link className="text-link" href="/experiences">
-                {siteConfig.labels.browseExperiences}
-                <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
+            <BookingQuestionnaire
+              key={`${experience.canonicalId}-${draftId ?? "new"}-${stageValue || "questionnaire"}-${discoveryPath ?? "none"}-${requestedChefId || "none"}`}
+              experience={experience}
+              requestedMarketId={requestedMarketId || undefined}
+              discoveryPath={discoveryPath}
+              chefContext={chefContext}
+              draftId={draftId}
+              initialStage={
+                stageValue === "review"
+                  ? "review"
+                  : stageValue === "matching"
+                    ? "matching"
+                    : "questionnaire"
+              }
+            />
           </Container>
         </section>
       </main>

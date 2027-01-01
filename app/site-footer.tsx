@@ -46,14 +46,14 @@ export default function SiteFooter() {
             aria-label="Cheffin"
           >
             <Link href="/our-chefs">{siteConfig.labels.aboutUs}</Link>
-            <Link href="/#the-app">{siteConfig.labels.cheffinApp}</Link>
+            <Link href="/app">{siteConfig.labels.cheffinApp}</Link>
             <Link href="/#experiences">{siteConfig.labels.bookExperience}</Link>
           </nav>
           <h2 className="footer-heading footer-heading--app">
             {appMessage.label}
           </h2>
           <div className="footer-links footer-links--app">
-            <Link href="/#the-app">
+            <Link href="/app">
               {siteConfig.labels.discoverCheffinApp}{" "}
               <span aria-hidden="true">↗</span>
             </Link>

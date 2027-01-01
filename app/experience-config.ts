@@ -1,10 +1,12 @@
 import { siteConfig } from "./site-config";
+import {
+  canonicalToPublicSlug,
+  resolveCanonicalExperienceId,
+  type CanonicalExperienceId,
+  type PublicExperienceSlug,
+} from "./booking-domain";
 
-export type ExperienceId =
-  | "private-dining"
-  | "meal-prep"
-  | "events-celebrations"
-  | "culinary-experiences";
+export type ExperienceId = PublicExperienceSlug;
 
 export type ExperienceStep = {
   title: string;
@@ -28,6 +30,7 @@ export type ExperienceHeroConfig = {
 
 export type ExperienceDefinition = {
   id: ExperienceId;
+  canonicalId: CanonicalExperienceId;
   title: string;
   cardDescription: string;
   imageSrc: string;
@@ -52,6 +55,7 @@ export type ExperienceDefinition = {
 export const experienceDefinitions: readonly ExperienceDefinition[] = [
   {
     id: "private-dining",
+    canonicalId: "private-dining",
     title: siteConfig.labels.privateDining,
     cardDescription: "A thoughtfully prepared dinner, made just for your table.",
     imageSrc: "/images/editorial/private-dining.png",
@@ -134,6 +138,7 @@ export const experienceDefinitions: readonly ExperienceDefinition[] = [
   },
   {
     id: "meal-prep",
+    canonicalId: "meal-prep",
     title: siteConfig.labels.personalMealPrep,
     cardDescription: "A little more ease, and a lot more good food, all week.",
     imageSrc: "/images/editorial/meal-prep.png",
@@ -216,6 +221,7 @@ export const experienceDefinitions: readonly ExperienceDefinition[] = [
   },
   {
     id: "events-celebrations",
+    canonicalId: "events",
     title: siteConfig.labels.eventsCelebrations,
     cardDescription: "Bring everyone together around something wonderful.",
     imageSrc: "/images/editorial/events-celebrations.png",
@@ -298,6 +304,7 @@ export const experienceDefinitions: readonly ExperienceDefinition[] = [
   },
   {
     id: "culinary-experiences",
+    canonicalId: "culinary",
     title: siteConfig.labels.culinaryExperiences,
     cardDescription: "Make the occasion about more than what’s on the plate.",
     imageSrc: "/images/editorial/culinary-experiences.png",
@@ -383,13 +390,35 @@ export const experienceDefinitions: readonly ExperienceDefinition[] = [
 export function getExperienceById(
   id: string,
 ): ExperienceDefinition | undefined {
-  return experienceDefinitions.find((experience) => experience.id === id);
+  const canonicalId = resolveCanonicalExperienceId(
+    id as CanonicalExperienceId | PublicExperienceSlug,
+  );
+  if (!canonicalId) {
+    return undefined;
+  }
+  return experienceDefinitions.find(
+    (experience) => experience.canonicalId === canonicalId,
+  );
 }
 
-export function experiencePath(id: ExperienceId): `/experiences/${ExperienceId}` {
-  return `/experiences/${id}`;
+export function experiencePath(
+  id: CanonicalExperienceId | ExperienceId,
+): `/experiences/${ExperienceId}` {
+  const canonicalId = resolveCanonicalExperienceId(id);
+  if (!canonicalId) {
+    throw new Error(`Unsupported experience identifier: ${id}`);
+  }
+  const slug = canonicalToPublicSlug(canonicalId);
+  return `/experiences/${slug}`;
 }
 
-export function bookingPath(id: ExperienceId): `/book/${ExperienceId}` {
-  return `/book/${id}`;
+export function bookingPath(
+  id: CanonicalExperienceId | ExperienceId,
+): `/book/${ExperienceId}` {
+  const canonicalId = resolveCanonicalExperienceId(id);
+  if (!canonicalId) {
+    throw new Error(`Unsupported experience identifier: ${id}`);
+  }
+  const slug = canonicalToPublicSlug(canonicalId);
+  return `/book/${slug}`;
 }

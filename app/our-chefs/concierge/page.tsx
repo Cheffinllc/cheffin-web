@@ -6,13 +6,22 @@ import { siteConfig } from "../../site-config";
 import SiteFooter from "../../site-footer";
 import SiteHeader from "../../site-header";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Find My Chef | Cheffin",
   description:
     "Explore the future of personalized chef matching with Cheffin concierge assistance.",
 };
 
-export default function ChefConciergePage() {
+export default async function ChefConciergePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = await searchParams;
+  const draftId =
+    typeof query.draftId === "string" ? query.draftId.trim().slice(0, 100) : undefined;
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -67,7 +76,7 @@ export default function ChefConciergePage() {
                   <span aria-hidden="true">↗</span>
                 </Link>
               </aside>
-              <ConciergeDraftForm />
+              <ConciergeDraftForm draftId={draftId} />
             </div>
           </Container>
         </section>

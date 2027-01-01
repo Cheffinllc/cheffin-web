@@ -4,6 +4,10 @@ import {
   getExperienceById,
   type ExperienceId,
 } from "./experience-config";
+import {
+  resolveCanonicalExperienceId,
+  type CanonicalExperienceId,
+} from "./booking-domain";
 
 export type ChefVerificationStatus = "unverified" | "verified";
 export type ChefPublicationStatus = "draft" | "published";
@@ -49,7 +53,7 @@ export type ChefProfile = {
   yearsOfExperience?: number;
   specialties: readonly string[];
   credentials: readonly string[];
-  experienceIds: readonly ExperienceId[];
+  experienceIds: readonly CanonicalExperienceId[];
   portfolio: readonly ChefPortfolioAsset[];
   reviews: readonly VerifiedChefReview[];
   integrations: {
@@ -66,7 +70,7 @@ export type ChefFilters = {
   name?: string;
   marketId?: string;
   specialty?: string;
-  experienceId?: ExperienceId;
+  experienceId?: ExperienceId | CanonicalExperienceId;
 };
 
 export type ChefDiscoveryOptions = {
@@ -98,7 +102,7 @@ const developmentFixture: ChefProfile = {
     "This sample record exists only to exercise the profile template. It does not represent a Cheffin chef.",
   specialties: ["Development Example Specialty"],
   credentials: [],
-  experienceIds: experienceDefinitions.map(({ id }) => id),
+  experienceIds: experienceDefinitions.map(({ canonicalId }) => canonicalId),
   portfolio: [],
   reviews: [],
   integrations: {
@@ -174,7 +178,13 @@ const localChefDataSource: ChefDataSource = {
 
       if (
         filters.experienceId &&
-        !profile.experienceIds.includes(filters.experienceId)
+        (() => {
+          const canonicalId = resolveCanonicalExperienceId(filters.experienceId);
+          return (
+            canonicalId !== undefined &&
+            !profile.experienceIds.includes(canonicalId)
+          );
+        })()
       ) {
         return false;
       }
@@ -223,10 +233,17 @@ export async function getChefDiscoveryOptions(): Promise<ChefDiscoveryOptions> {
   };
 }
 
-export function chefProfilePath(chefId: string, marketId?: string) {
+export function chefProfilePath(
+  chefId: string,
+  marketId?: string,
+  draftId?: string,
+) {
   const query = new URLSearchParams();
   if (marketId) {
     query.set("market", marketId);
+  }
+  if (draftId) {
+    query.set("draftId", draftId);
   }
   const suffix = query.size ? `?${query.toString()}` : "";
   return `/our-chefs/${encodeURIComponent(chefId)}${suffix}`;
@@ -236,6 +253,7 @@ export function chefBookingHref(
   profile: ChefProfile,
   experienceId: ExperienceId,
   marketId?: string,
+  draftId?: string,
 ) {
   const experience = getExperienceById(experienceId);
   if (!experience) {
@@ -257,6 +275,10 @@ export function chefBookingHref(
   ) {
     query.set("market", market.id);
   }
+  if (draftId) {
+    query.set("draftId", draftId);
+  }
+  query.set("stage", "review");
 
   return `${bookingPath(experience.id)}?${query.toString()}`;
 }

@@ -1,129 +1,156 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { experienceDefinitions } from "./experience-config";
+import Link from "next/link";
+import { bookingDraftStore } from "./booking-draft-store";
+import { provisionalBookingOptions } from "./booking-domain";
 import { ArrowIcon } from "./site-components";
 
-export function ConciergeDraftForm() {
-  const [draftMessage, setDraftMessage] = useState("");
+export function ConciergeDraftForm({ draftId }: { draftId?: string }) {
+  const draft = draftId ? bookingDraftStore.get(draftId) : undefined;
+  const [involvement, setInvolvement] = useState<"low" | "medium" | "high" | "">("");
+  const [channel, setChannel] = useState<"email" | "phone" | "text" | "">("");
+  const [priorities, setPriorities] = useState<string[]>([]);
+  const [additionalRequests, setAdditionalRequests] = useState("");
+  const [status, setStatus] = useState("");
+
+  function togglePriority(priority: string) {
+    setPriorities((current) =>
+      current.includes(priority)
+        ? current.filter((item) => item !== priority)
+        : [...current, priority],
+    );
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setDraftMessage(
-      "This local preview is ready to review. Nothing has been sent or saved.",
+    if (!draft) {
+      setStatus(
+        "The booking draft is no longer available after refresh or direct navigation. Return to the booking questionnaire to start a new draft.",
+      );
+      return;
+    }
+
+    const updated = {
+      ...draft,
+      matching: {
+        kind: "concierge" as const,
+        preferences: {
+          desiredInvolvement: involvement || undefined,
+          priorityAreas: priorities,
+          preferredCommunicationChannel: channel || undefined,
+          additionalRequests: additionalRequests || undefined,
+        },
+      },
+      conciergePreferences: {
+        desiredInvolvement: involvement || undefined,
+        priorityAreas: priorities,
+        preferredCommunicationChannel: channel || undefined,
+        additionalRequests: additionalRequests || undefined,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    bookingDraftStore.set(updated);
+    setStatus(
+      "Concierge preferences are saved in this browser session only. No concierge or chef has been assigned, and no request has been sent.",
     );
   }
 
   return (
     <div className="chef-concierge-form-wrap">
-      <h2 id="concierge-form-title">A Few Details To Consider</h2>
-      <p className="chef-concierge-privacy">
-        This is an interface preview only. Information stays in this open page
-        and is not transmitted or stored. It disappears when you leave or
-        refresh. Please do not enter sensitive personal or medical details.
-      </p>
-      <form
-        aria-labelledby="concierge-form-title"
-        autoComplete="off"
-        onReset={() => setDraftMessage("")}
-        onSubmit={handleSubmit}
-      >
+      <h2 id="concierge-form-title">Concierge preferences</h2>
+      {draft ? (
+        <p className="chef-concierge-privacy">
+          Your experience details are carried forward. You only need to add concierge-specific preferences.
+        </p>
+      ) : (
+        <p className="chef-concierge-privacy" role="status">
+          No active booking draft was found. Concierge preferences can be noted here, but they cannot be linked until a questionnaire draft is available.
+        </p>
+      )}
+      <form aria-labelledby="concierge-form-title" onSubmit={handleSubmit}>
         <div className="concierge-form-grid">
           <div className="concierge-field">
-            <label htmlFor="concierge-experience">Experience Type</label>
+            <label htmlFor="concierge-involvement">Preferred level of involvement</label>
             <select
-              id="concierge-experience"
-              name="experience"
-              defaultValue=""
-              required
+              id="concierge-involvement"
+              value={involvement}
+              onChange={(event) =>
+                setInvolvement(event.target.value as "low" | "medium" | "high")
+              }
             >
-              <option value="" disabled>
-                Choose an experience
-              </option>
-              {experienceDefinitions.map((experience) => (
-                <option key={experience.id} value={experience.id}>
-                  {experience.title}
+              <option value="">Not specified</option>
+              {provisionalBookingOptions.conciergeInvolvementLevels.map((option) => (
+                <option key={option} value={option}>
+                  {option[0].toUpperCase() + option.slice(1)}
                 </option>
               ))}
             </select>
           </div>
           <div className="concierge-field">
-            <label htmlFor="concierge-location">Service Location</label>
-            <input
-              id="concierge-location"
-              name="location"
-              type="text"
-              autoComplete="off"
-              maxLength={120}
-              placeholder="City or area"
-              required
-            />
+            <label htmlFor="concierge-channel">Preferred communication channel</label>
+            <select
+              id="concierge-channel"
+              value={channel}
+              onChange={(event) =>
+                setChannel(event.target.value as "email" | "phone" | "text")
+              }
+            >
+              <option value="">Not specified</option>
+              {provisionalBookingOptions.conciergeCommunicationChannels.map((option) => (
+                <option key={option} value={option}>
+                  {option[0].toUpperCase() + option.slice(1)}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="concierge-field">
-            <label htmlFor="concierge-date">Preferred Date</label>
-            <input id="concierge-date" name="date" type="date" />
-          </div>
-          <div className="concierge-field">
-            <label htmlFor="concierge-guests">Guest Count Or Household Size</label>
-            <input
-              id="concierge-guests"
-              name="guestCount"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-            />
-          </div>
+          <fieldset className="concierge-field concierge-field--wide">
+            <legend>Priorities for the experience</legend>
+            <div className="concierge-priority-grid">
+              {provisionalBookingOptions.conciergePriorityAreas.map((priority) => (
+                <label key={priority}>
+                  <input
+                    type="checkbox"
+                    checked={priorities.includes(priority)}
+                    onChange={() => togglePriority(priority)}
+                  />
+                  {priority === "chef-style"
+                    ? "Chef style"
+                    : priority === "menu-design"
+                      ? "Menu design"
+                      : priority === "service-format"
+                        ? "Service format"
+                        : priority === "dietary-needs"
+                          ? "Dietary needs"
+                          : priority[0].toUpperCase() + priority.slice(1)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="concierge-field concierge-field--wide">
-            <label htmlFor="concierge-preferences">Culinary Preferences</label>
+            <label htmlFor="concierge-additional">Additional requests</label>
             <textarea
-              id="concierge-preferences"
-              name="culinaryPreferences"
-              rows={3}
-              maxLength={600}
-            />
-          </div>
-          <div className="concierge-field concierge-field--wide">
-            <label htmlFor="concierge-dietary">Dietary Considerations</label>
-            <textarea
-              id="concierge-dietary"
-              name="dietaryConsiderations"
-              rows={3}
-              maxLength={600}
-            />
-          </div>
-          <div className="concierge-field">
-            <label htmlFor="concierge-budget">Estimated Budget (Optional)</label>
-            <input
-              id="concierge-budget"
-              name="estimatedBudget"
-              type="text"
-              inputMode="decimal"
-              maxLength={80}
-              autoComplete="off"
-            />
-          </div>
-          <div className="concierge-field">
-            <label htmlFor="concierge-requests">Additional Requests</label>
-            <input
-              id="concierge-requests"
-              name="additionalRequests"
-              type="text"
-              maxLength={300}
+              id="concierge-additional"
+              rows={4}
+              value={additionalRequests}
+              onChange={(event) => setAdditionalRequests(event.target.value)}
             />
           </div>
         </div>
         <div className="concierge-form-actions">
           <button className="button button-dark" type="submit">
-            Review My Draft <ArrowIcon />
+            Save Concierge Preferences <ArrowIcon />
           </button>
-          <button type="reset">Clear Draft</button>
+          {draft ? (
+            <Link
+              className="text-link"
+              href={`/book/${draft.experienceId === "events" ? "events-celebrations" : draft.experienceId === "culinary" ? "culinary-experiences" : draft.experienceId}?draftId=${encodeURIComponent(draft.draftId)}&stage=review&discoveryPath=concierge`}
+            >
+              Review Completed Request <span aria-hidden="true">↗</span>
+            </Link>
+          ) : null}
         </div>
-        {draftMessage ? (
-          <p className="concierge-draft-status" role="status">
-            {draftMessage}
-          </p>
-        ) : null}
+        {status ? <p className="concierge-draft-status" role="status">{status}</p> : null}
       </form>
     </div>
   );

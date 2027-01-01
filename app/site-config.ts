@@ -1,4 +1,5 @@
 export type AppStatus = "development" | "prelaunch" | "launched";
+import { applicationPromotionConfig, type ApplicationLaunchState } from "./app-config";
 
 const labels = {
   experiences: "Experiences",
@@ -22,7 +23,7 @@ const labels = {
 } as const;
 
 export const appStatusMessages: Record<
-  AppStatus,
+  ApplicationLaunchState,
   { label: string; message: string }
 > = {
   development: {
@@ -53,13 +54,13 @@ export const siteConfig = {
     wordmarkOnLight: "/brand/logos/wordmark-light.svg",
     signatureCOnLight: "/brand/logos/emblem-black.svg",
   },
-  appStatus: "development" as AppStatus,
+  appStatus: applicationPromotionConfig.launchState,
   copyrightYear: 2026,
   navigation: [
     { label: labels.experiences, href: "/experiences" },
     { label: labels.ourChefs, href: "/our-chefs" },
     { label: labels.howItWorks, href: "/#how-it-works" },
-    { label: labels.cheffinApp, href: "/#the-app" },
+    { label: labels.cheffinApp, href: "/app" },
   ],
   bookingHref: "/#experiences",
 } as const;

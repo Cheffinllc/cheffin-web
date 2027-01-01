@@ -208,6 +208,10 @@ export default function Home() {
                 {appMessage.label}
               </p>
               <p className="app-status-copy">{appMessage.message}</p>
+              <Link className="text-link app-promotion-link" href="/app">
+                Discover the Cheffin App
+                <span aria-hidden="true">↗</span>
+              </Link>
             </div>
             <div className="app-showcase">
               <div className="app-art">

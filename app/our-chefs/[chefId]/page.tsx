@@ -310,6 +310,7 @@ async function ChefExperienceChoices({
 }: ChefExperienceChoicesProps) {
   const query = await searchParams;
   const requestedMarket = singleValue(query.market);
+  const draftId = singleValue(query.draftId);
   const selectedMarket = chef.serviceMarkets.find(
     (market) =>
       market.id === requestedMarket &&
@@ -348,12 +349,17 @@ async function ChefExperienceChoices({
         {experienceChoices.map((experience) => (
           <Link
             className="chef-experience-choice"
-            href={chefBookingHref(chef, experience.id, selectedMarket?.id)}
+            href={chefBookingHref(
+              chef,
+              experience.id,
+              selectedMarket?.id,
+              draftId || undefined,
+            )}
             key={experience.id}
           >
             <span>{experience.title}</span>
             <span>
-              Continue <ArrowIcon />
+              Select This Chef <ArrowIcon />
             </span>
           </Link>
         ))}

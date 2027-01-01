@@ -4,11 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { siteConfig } from "./site-config";
+import { applicationPromotionConfig } from "./app-config";
 import { Button } from "./site-components";
+import { useAuth } from "@/lib/auth-context";
 
 export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const { user } = useAuth();
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape" && menuOpen) {
@@ -23,7 +26,11 @@ export default function SiteHeader() {
 
   return (
     <>
-      <div className="announcement">{siteConfig.announcement}</div>
+      {applicationPromotionConfig.announcementBannerVisible ? (
+        <Link className="announcement" href="/app">
+          {siteConfig.announcement}
+        </Link>
+      ) : null}
       <header
         className="site-header nav-shell"
         onKeyDown={handleKeyDown}
@@ -53,6 +60,15 @@ export default function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            {user ? (
+              <Link href="/account" onClick={closeMenu} className="nav-auth-link">
+                Account
+              </Link>
+            ) : (
+              <Link href="/signin" onClick={closeMenu} className="nav-auth-link">
+                Sign In
+              </Link>
+            )}
             <Button
               className="mobile-booking-link"
               href={siteConfig.bookingHref}

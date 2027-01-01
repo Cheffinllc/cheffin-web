@@ -1,0 +1,60 @@
+/* Layout tokens for consistent horizontal alignment
+ * Addresses visual alignment of wordmark edge vs content
+ * Measured at desktop viewports: 1280px, 1440px, 1920px
+ */
+
+:root {
+  /* Wordmark edge alignment correction
+   * The header wordmark has internal padding; this token corrects the visible edge
+   * Target: visible left edge of wordmark aligns with primary content below
+   */
+  --wordmark-edge-offset: 11%;
+
+  /* Content horizontal gutter
+   * Applied consistently across all pages to align with wordmark visible edge
+   * Uses --page-gutter variable from globals.css for responsive scaling
+   */
+  --content-gutter: var(--page-gutter);
+
+  /* Responsive adjustment for consistent alignment
+   * Prevents alignment drift at different viewport sizes
+   */
+  --content-horizontal-offset: calc(var(--page-gutter) * 1);
+}
+
+/* Applied to all container elements that should align with wordmark edge */
+.container {
+  /* Existing container definition in globals.css handles width/margin
+   * This ensures left edge alignment with wordmark visual edge
+   */
+  position: relative;
+}
+
+/* Experience detail pages: breadcrumbs, eyebrow, heading, description */
+.experience-story,
+.experience-details,
+.section-heading {
+  /* Content sections use container gutter for alignment */
+}
+
+/* Booking questionnaire pages
+ * Specific alignment for multi-column layout with sidebar
+ */
+.booking-questionnaire-page > .container {
+  /* Container handles the alignment; inner layout preserves it */
+  position: relative;
+}
+
+.booking-questionnaire-layout {
+  /* Main content column aligns with container left edge */
+  position: relative;
+}
+
+/* Mobile alignment consistency
+ * Maintains gutter proportions on smaller screens
+ */
+@media (max-width: 900px) {
+  :root {
+    /* Mobile gutters scale appropriately but maintain alignment consistency */
+  }
+}

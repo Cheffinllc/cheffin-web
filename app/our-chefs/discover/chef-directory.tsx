@@ -25,6 +25,7 @@ async function FilteredChefDirectory({ searchParams }: ChefDirectoryProps) {
     getChefDiscoveryOptions(),
   ]);
   const requestedMarket = singleValue(query.market);
+  const draftId = singleValue(query.draftId);
   const requestedSpecialty = singleValue(query.specialty);
   const requestedExperience = getExperienceById(
     singleValue(query.experience),
@@ -156,7 +157,7 @@ async function FilteredChefDirectory({ searchParams }: ChefDirectoryProps) {
                   <article className="chef-directory-card" key={chef.id}>
                     <Link
                       className="chef-directory-card-link"
-                      href={chefProfilePath(chef.id, market?.id)}
+                      href={chefProfilePath(chef.id, market?.id, draftId || undefined)}
                     >
                       <div className="chef-directory-portrait">
                         {chef.portrait ? (

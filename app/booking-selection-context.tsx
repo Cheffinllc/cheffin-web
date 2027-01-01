@@ -3,6 +3,7 @@ import { findChefById } from "./chef-data";
 type BookingSelectionContextProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
   experienceTitle: string;
+  canonicalExperienceId: import("./booking-domain").CanonicalExperienceId;
 };
 
 function singleValue(value: string | string[] | undefined) {
@@ -12,6 +13,7 @@ function singleValue(value: string | string[] | undefined) {
 export async function BookingSelectionContext({
   searchParams,
   experienceTitle,
+  canonicalExperienceId,
 }: BookingSelectionContextProps) {
   const query = await searchParams;
   const requestedChefId = singleValue(query.chefId);
@@ -19,10 +21,14 @@ export async function BookingSelectionContext({
     ? await findChefById(requestedChefId)
     : undefined;
   const requestedMarketId = singleValue(query.market);
-  const selectedMarket = chef?.serviceMarkets.find(
+  const chefEligibleForExperience =
+    chef?.experienceIds.includes(canonicalExperienceId) === true;
+  const verifiedChef =
+    chef && chefEligibleForExperience ? chef : undefined;
+  const selectedMarket = verifiedChef?.serviceMarkets.find(
     (market) =>
       market.id === requestedMarketId &&
-      (market.verificationStatus === "verified" || chef.developmentOnly),
+      (market.verificationStatus === "verified" || verifiedChef.developmentOnly),
   );
   const requestedPath = singleValue(query.discoveryPath);
   const discoveryPath =
@@ -30,13 +36,13 @@ export async function BookingSelectionContext({
       ? requestedPath
       : undefined;
 
-  if (!chef && !discoveryPath && !requestedChefId) {
+  if (!verifiedChef && !discoveryPath && !requestedChefId) {
     return null;
   }
 
   return (
     <>
-      {chef || discoveryPath ? (
+      {verifiedChef || discoveryPath ? (
         <section
           className="booking-selection-context"
           aria-labelledby="booking-selection-title"
@@ -51,12 +57,12 @@ export async function BookingSelectionContext({
               <dt>Experience</dt>
               <dd>{experienceTitle}</dd>
             </div>
-            {chef ? (
+            {verifiedChef ? (
               <div>
                 <dt>Chef Profile</dt>
                 <dd>
-                  {chef.name}
-                  {chef.developmentOnly
+                  {verifiedChef.name}
+                  {verifiedChef.developmentOnly
                     ? " — Development Only; Not A Cheffin Professional"
                     : ""}
                 </dd>
@@ -86,9 +92,10 @@ export async function BookingSelectionContext({
           </dl>
         </section>
       ) : null}
-      {requestedChefId && !chef ? (
+      {requestedChefId && !verifiedChef ? (
         <p className="booking-context-notice" role="status">
-          The chef selection could not be verified and was not carried forward.
+          The chef selection could not be verified for this experience and was
+          not carried forward.
           Your selected experience remains available to review.
         </p>
       ) : null}
