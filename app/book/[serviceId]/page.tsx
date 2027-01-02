@@ -7,7 +7,7 @@ import {
   getExperienceById,
 } from "../../experience-config";
 import { BookingQuestionnaire } from "../../booking-questionnaire";
-import { findChefById } from "../../chef-data";
+import { findChefById, listChefs } from "../../chef-data";
 import SiteFooter from "../../site-footer";
 import SiteHeader from "../../site-header";
 
@@ -67,6 +67,10 @@ export default async function BookingInterimPage({
     /^[a-z0-9-]{1,80}$/.test(requestedChefId)
       ? await findChefById(requestedChefId)
       : undefined;
+  // Production-eligible chefs only; development fixtures never count as bookable.
+  const eligibleChefCount = (await listChefs({ experienceId: experience.id })).filter(
+    (candidate) => !candidate.developmentOnly,
+  ).length;
   const chefContext =
     chef &&
     chef.experienceIds.includes(experience.canonicalId)
@@ -82,6 +86,7 @@ export default async function BookingInterimPage({
                 chef.developmentOnly,
             )
             .map((market) => market.id),
+          portrait: chef.portrait ? { src: chef.portrait.src, alt: chef.portrait.alt } : undefined,
         }
       : undefined;
 
@@ -112,6 +117,7 @@ export default async function BookingInterimPage({
               discoveryPath={discoveryPath}
               chefContext={chefContext}
               draftId={draftId}
+              eligibleChefCount={eligibleChefCount}
               initialStage={
                 stageValue === "review"
                   ? "review"

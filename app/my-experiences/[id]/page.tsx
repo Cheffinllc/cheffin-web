@@ -5,10 +5,12 @@
 
 import { Suspense } from 'react';
 import { BookingDetails } from '@/app/components/booking-details';
+import SiteFooter from '@/app/site-footer';
+import SiteHeader from '@/app/site-header';
 
 export const metadata = {
-  title: 'Booking Details | Cheffin',
-  description: 'View your booking details and status',
+  title: 'Your Experience | Cheffin',
+  description: 'The details and progress of your Cheffin experience',
 };
 
 // Allow blocking route to handle runtime data access
@@ -22,8 +24,15 @@ export default async function BookingDetailPage({ params }: BookingDetailPagePro
   const { id } = await params;
 
   return (
-    <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Loading booking details...</div>}>
-      <BookingDetails bookingId={id} />
-    </Suspense>
+    <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <SiteHeader />
+      <main id="main-content" className="portal-page portal-page--detail">
+        <Suspense fallback={<p className="portal-fallback" role="status">Loading your experience…</p>}>
+          <BookingDetails bookingId={id} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

@@ -4,6 +4,14 @@ export type CanonicalExperienceId =
   | "events"
   | "culinary";
 
+import {
+  formatUsd,
+  getCulinaryBudgetOption,
+  privateDiningCulinaryBudget,
+  type CulinaryBudgetBasis,
+  type CulinaryBudgetOptionId,
+} from "./commercial-config.ts";
+
 export type PublicExperienceSlug =
   | "private-dining"
   | "meal-prep"
@@ -108,6 +116,11 @@ export type BudgetValue = {
   currency: "USD";
 };
 
+/**
+ * Legacy abstract budget preference. Still used by Meal Prep, Events and
+ * Culinary questionnaires, and retained on historical Private Dining records.
+ * No monetary equivalent is implied for these categories.
+ */
 export type BudgetPreference =
   | "flexible"
   | "value-oriented"
@@ -125,7 +138,14 @@ export type PrivateDiningAnswers = {
   dietaryPreferences?: string;
   foodAllergies?: string;
   additionalRequests?: string;
+  /** Legacy abstract preference retained for historical drafts and bookings. */
   perGuestBudget?: BudgetPreference;
+  // Approved culinary budget (flat keys so they persist unchanged through
+  // questionnaire_data and the backend booking_answers flattening).
+  culinaryBudgetBasis?: CulinaryBudgetBasis;
+  culinaryBudgetCurrency?: "USD";
+  culinaryBudgetSelection?: CulinaryBudgetOptionId;
+  culinaryBudgetCustomAmount?: number;
 };
 
 export type PersonalMealPrepAnswers = {
@@ -258,6 +278,89 @@ export function createBookingDraft(
 export function createDraftIdentifier(now: Date = new Date()): string {
   const random = Math.random().toString(36).slice(2, 10);
   return `booking-${now.getTime().toString(36)}-${random}`;
+}
+
+export type PrivateDiningCulinaryBudgetFields = Pick<
+  PrivateDiningAnswers,
+  | "culinaryBudgetBasis"
+  | "culinaryBudgetCurrency"
+  | "culinaryBudgetSelection"
+  | "culinaryBudgetCustomAmount"
+>;
+
+/**
+ * Build the flat answer fields for a Private Dining culinary budget selection.
+ * Custom amounts are only retained when the custom option is selected; the
+ * legacy `perGuestBudget` key is never written by this helper.
+ */
+export function culinaryBudgetAnswerFields(
+  selection: CulinaryBudgetOptionId | undefined,
+  customAmountUsd?: number,
+): PrivateDiningCulinaryBudgetFields {
+  if (!selection) {
+    return {
+      culinaryBudgetBasis: undefined,
+      culinaryBudgetCurrency: undefined,
+      culinaryBudgetSelection: undefined,
+      culinaryBudgetCustomAmount: undefined,
+    };
+  }
+  return {
+    culinaryBudgetBasis: privateDiningCulinaryBudget.basis,
+    culinaryBudgetCurrency: privateDiningCulinaryBudget.currency,
+    culinaryBudgetSelection: selection,
+    culinaryBudgetCustomAmount: selection === "custom" ? customAmountUsd : undefined,
+  };
+}
+
+export type CulinaryBudgetSummary =
+  | { kind: "range"; label: string }
+  | { kind: "custom"; label: string; amountUsd: number }
+  | { kind: "flexible"; label: string }
+  | { kind: "legacy"; label: string; preference: BudgetPreference }
+  | { kind: "none"; label: string };
+
+const legacyBudgetLabels: Record<BudgetPreference, string> = {
+  flexible: "Flexible",
+  "value-oriented": "Value-oriented",
+  premium: "Premium",
+  luxury: "Luxury",
+  undecided: "Undecided",
+};
+
+/**
+ * Human-readable budget summary that handles the approved culinary budget,
+ * historical abstract preferences, and records with no budget at all.
+ */
+export function summarizePrivateDiningBudget(
+  answers: Pick<
+    PrivateDiningAnswers,
+    "culinaryBudgetSelection" | "culinaryBudgetCustomAmount" | "perGuestBudget"
+  >,
+): CulinaryBudgetSummary {
+  const selection = answers.culinaryBudgetSelection;
+  if (selection) {
+    const option = getCulinaryBudgetOption(selection);
+    if (option.kind === "custom") {
+      const amount = answers.culinaryBudgetCustomAmount;
+      if (typeof amount === "number" && Number.isFinite(amount)) {
+        return { kind: "custom", label: `${formatUsd(amount)} per guest`, amountUsd: amount };
+      }
+      return { kind: "none", label: "Custom amount not provided" };
+    }
+    if (option.kind === "flexible") {
+      return { kind: "flexible", label: option.label };
+    }
+    return { kind: "range", label: option.label };
+  }
+  if (answers.perGuestBudget) {
+    return {
+      kind: "legacy",
+      label: legacyBudgetLabels[answers.perGuestBudget],
+      preference: answers.perGuestBudget,
+    };
+  }
+  return { kind: "none", label: "Not provided" };
 }
 
 // These lists are provisional website presentation contracts, not claims of

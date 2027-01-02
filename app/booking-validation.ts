@@ -2,11 +2,16 @@ import type {
   BookingDraft,
   CanonicalExperienceId,
   MatchingPathway,
+  PrivateDiningAnswers,
   ServiceLocation,
   ServiceSpecificAnswers,
   ValidatedBookingRequest,
 } from "./booking-domain.ts";
 import { provisionalBookingOptions } from "./booking-domain.ts";
+import {
+  isCulinaryBudgetOptionId,
+  parseCustomCulinaryBudgetAmount,
+} from "./commercial-config.ts";
 
 export type BookingValidationError = {
   field: string;
@@ -223,6 +228,60 @@ export function validateOptionSelection(
     : [{ field, message: `${label} contains an unsupported option.` }];
 }
 
+/**
+ * Validate the shape of a Private Dining culinary budget when one is present.
+ * Absence is permitted here so historical drafts remain valid; the
+ * questionnaire enforces an explicit choice at the budget step.
+ */
+export function validateCulinaryBudget(
+  answers: Omit<
+    Pick<
+      PrivateDiningAnswers,
+      "culinaryBudgetSelection" | "culinaryBudgetCurrency" | "culinaryBudgetBasis"
+    >,
+    never
+  > & { culinaryBudgetCustomAmount?: number | string },
+  fieldPrefix = "answers.",
+  options: { required?: boolean } = {},
+): BookingValidationError[] {
+  const errors: BookingValidationError[] = [];
+  const selection: unknown = answers.culinaryBudgetSelection;
+
+  if (selection === undefined || selection === null || selection === "") {
+    if (options.required) {
+      errors.push({
+        field: `${fieldPrefix}culinaryBudgetSelection`,
+        message: "Select your preferred culinary budget.",
+      });
+    }
+    return errors;
+  }
+
+  if (!isCulinaryBudgetOptionId(selection)) {
+    errors.push({
+      field: `${fieldPrefix}culinaryBudgetSelection`,
+      message: "Preferred culinary budget contains an unsupported option.",
+    });
+    return errors;
+  }
+
+  if (answers.culinaryBudgetCurrency !== undefined && answers.culinaryBudgetCurrency !== "USD") {
+    errors.push({ field: `${fieldPrefix}culinaryBudgetCurrency`, message: "Culinary budget currency must be USD." });
+  }
+  if (answers.culinaryBudgetBasis !== undefined && answers.culinaryBudgetBasis !== "per-guest") {
+    errors.push({ field: `${fieldPrefix}culinaryBudgetBasis`, message: "Culinary budget basis must be per guest." });
+  }
+
+  if (selection === "custom") {
+    const parsed = parseCustomCulinaryBudgetAmount(answers.culinaryBudgetCustomAmount);
+    if (!parsed.ok) {
+      errors.push({ field: `${fieldPrefix}culinaryBudgetCustomAmount`, message: parsed.message });
+    }
+  }
+
+  return errors;
+}
+
 export function validateServiceAnswers(
   answers: ServiceSpecificAnswers,
   options: BookingValidationOptions = {},
@@ -243,6 +302,7 @@ export function validateServiceAnswers(
         ),
         ...validateRequestedDate(answers.requestedDate, "answers.requestedDate", options),
         ...validateTimeValue(answers.requestedTime, "answers.requestedTime"),
+        ...validateCulinaryBudget(answers),
       );
       break;
     }

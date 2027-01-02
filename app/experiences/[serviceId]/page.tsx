@@ -210,8 +210,9 @@ export default async function ExperienceDetailPage({
             </p>
             <h2 id="experience-final-title">Start with the occasion.</h2>
             <p>
-              Online booking is in development. Your selected experience will
-              carry forward, but no request or reservation is created.
+              Share the details of your experience and submit a request. Our
+              team reviews every request and follows up with a personalized
+              proposal before anything is confirmed.
             </p>
             <BookingCTA experienceId={experience.id} />
           </Container>

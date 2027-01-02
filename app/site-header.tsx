@@ -61,9 +61,14 @@ export default function SiteHeader() {
               </Link>
             ))}
             {user ? (
-              <Link href="/account" onClick={closeMenu} className="nav-auth-link">
-                Account
-              </Link>
+              <>
+                <Link href="/my-experiences" onClick={closeMenu} className="nav-auth-link">
+                  My Experiences
+                </Link>
+                <Link href="/account" onClick={closeMenu} className="nav-auth-link">
+                  Account
+                </Link>
+              </>
             ) : (
               <Link href="/signin" onClick={closeMenu} className="nav-auth-link">
                 Sign In

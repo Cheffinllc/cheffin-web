@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookingCTA } from "./site-components";
 import type { ExperienceDefinition } from "./experience-config";
 import { siteConfig } from "./site-config";
+import { privateDiningCulinaryBudget } from "./commercial-config";
 
 type ExperienceHeroProps = {
   experience: ExperienceDefinition;
@@ -60,6 +61,12 @@ export function ExperienceHero({ experience }: ExperienceHeroProps) {
           <p className="experience-hero-description">
             {experience.heroDescription}
           </p>
+          {experience.canonicalId === "private-dining" ? (
+            <p className="experience-hero-pricing">
+              <strong>{privateDiningCulinaryBudget.copy.experienceStartingAt}</strong>
+              <span>{privateDiningCulinaryBudget.copy.experienceDisclosure}</span>
+            </p>
+          ) : null}
           <BookingCTA
             experienceId={experience.id}
             variant={hero.textTheme === "light" ? "light" : "dark"}

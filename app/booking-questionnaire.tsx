@@ -14,6 +14,7 @@ import type {
 import {
   createBookingDraft,
   provisionalBookingOptions,
+  culinaryBudgetAnswerFields,
 } from "./booking-domain";
 import { bookingDraftStore } from "./booking-draft-store";
 import {
@@ -23,9 +24,21 @@ import {
   validateTimeValue,
   validateOptionSelection,
   validateBookingRequest,
+  validateCulinaryBudget,
 } from "./booking-validation";
 import type { ExperienceDefinition } from "./experience-config";
 import { developmentChefProfileId } from "./chef-data";
+import {
+  parseCustomCulinaryBudgetAmount,
+  privateDiningCulinaryBudget,
+  type CulinaryBudgetOptionId,
+} from "./commercial-config";
+import {
+  buildReviewGroups,
+  optionLabels,
+  summarizeDraftBudget,
+  type ReviewGroup,
+} from "./booking-review-content";
 import { useAuth } from "@/lib/auth-context";
 import { submitBookingWithRecovery, createBookingDraftRPC } from "@/lib/booking-backend-integration";
 
@@ -35,6 +48,7 @@ export type BookingChefContext = {
   developmentOnly: boolean;
   experienceIds: readonly string[];
   marketIds: readonly string[];
+  portrait?: { src: string; alt: string };
 };
 
 type BookingQuestionnaireProps = {
@@ -44,6 +58,8 @@ type BookingQuestionnaireProps = {
   chefContext?: BookingChefContext;
   draftId?: string;
   initialStage?: "questionnaire" | "matching" | "review";
+  /** Count of production-eligible chefs for this experience (excludes dev fixtures). */
+  eligibleChefCount?: number;
 };
 
 type FieldErrors = Record<string, string>;
@@ -54,33 +70,6 @@ const budgetLabels: Record<BudgetPreference, string> = {
   premium: "Premium",
   luxury: "Luxury",
   undecided: "Undecided",
-};
-
-const optionLabels: Record<string, string> = {
-  birthday: "Birthday",
-  anniversary: "Anniversary",
-  "romantic-dinner": "Romantic dinner",
-  "family-gathering": "Family gathering",
-  holiday: "Holiday",
-  other: "Something else",
-  wedding: "Wedding",
-  corporate: "Corporate gathering",
-  weekly: "Weekly",
-  biweekly: "Every other week",
-  monthly: "Monthly",
-  custom: "Custom arrangement",
-  plated: "Plated service",
-  "family-style": "Family-style",
-  buffet: "Buffet",
-  cocktail: "Cocktail-style",
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-  "mixed-group": "Mixed experience levels",
-  "interactive-cooking": "Interactive cooking",
-  "private-instruction": "Private instruction",
-  "group-experience": "Group experience",
-  "team-building": "Team building",
 };
 
 const dietaryOptions = [
@@ -99,27 +88,34 @@ const dietaryOptions = [
 function stepNames(experienceId: ExperienceDefinition["canonicalId"]) {
   switch (experienceId) {
     case "private-dining":
-      return ["The details", "Your occasion", "Your tastes", "Your investment", "Review"];
+      return ["The details", "Your occasion", "Your preferences", "Your budget", "Review"];
     case "meal-prep":
-      return ["The details", "Your household", "Your preferences", "Your investment", "Review"];
+      return ["The details", "Your household", "Your preferences", "Your budget", "Review"];
     case "events":
-      return ["The details", "Your event", "Your service", "Your preferences and investment", "Review"];
+      return ["The details", "Your event", "Your service", "Your preferences and budget", "Review"];
     case "culinary":
-      return ["The details", "Your experience", "Your preferences", "Your investment", "Review"];
+      return ["The details", "Your experience", "Your preferences", "Your budget", "Review"];
   }
 }
 
 function stepEditorial(experienceId: ExperienceDefinition["canonicalId"], step: number) {
   if (experienceId === "private-dining") {
-    return ["Every gathering begins somewhere.", "What brings you together?", "A menu that feels like you.", "Your experience, your investment.", "Beautifully considered."][step];
+    return ["Every gathering begins somewhere.", "What brings you together?", "A menu that feels like you.", privateDiningCulinaryBudget.copy.heading, "Beautifully considered."][step];
   }
   if (experienceId === "meal-prep") {
-    return ["Make room for a more considered week.", "How does your household gather?", "Plan around the way you eat.", "Set your weekly preference.", "Your recurring experience, at a glance."][step];
+    return ["Make room for a more considered week.", "How does your household gather?", "Plan around the way you eat.", "Set your weekly budget preference.", "Your recurring experience, at a glance."][step];
   }
   if (experienceId === "events") {
     return ["Every detail starts with the setting.", "What are we celebrating?", "Shape the way guests are served.", "Finish the details that matter.", "A thoughtful gathering, beautifully summarized."][step];
   }
-  return ["Choose the setting for discovery.", "What would you like to explore?", "Shape your learning experience.", "Choose your participation preference.", "Ready to review your culinary experience."][step];
+  return ["Choose the setting for discovery.", "What would you like to explore?", "Shape your learning experience.", "Share your budget preference.", "Ready to review your culinary experience."][step];
+}
+
+function stepSupportingCopy(experienceId: ExperienceDefinition["canonicalId"], step: number): string | undefined {
+  if (experienceId === "private-dining" && step === 3) {
+    return privateDiningCulinaryBudget.copy.supporting;
+  }
+  return undefined;
 }
 
 function displayValue(value: string | number | undefined) {
@@ -141,6 +137,7 @@ export function BookingQuestionnaire({
   chefContext,
   draftId,
   initialStage = "questionnaire",
+  eligibleChefCount,
 }: BookingQuestionnaireProps) {
   const [draft, setDraft] = useState<BookingDraft>(() => {
     if (draftId) {
@@ -202,7 +199,18 @@ export function BookingQuestionnaire({
     draftId ? !bookingDraftStore.get(draftId) : false,
   );
   const [submitting, setSubmitting] = useState(false);
+  // When an Edit action from the unified review opens a step, Continue
+  // returns straight to the review instead of walking the remaining steps.
+  const [returnToReview, setReturnToReview] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // Raw text for the custom culinary budget so partial/invalid entries can be
+  // shown and validated without being coerced into the draft prematurely.
+  const [customBudgetInput, setCustomBudgetInput] = useState<string>(() =>
+    draft.answers.experienceType === "private-dining" &&
+    typeof draft.answers.culinaryBudgetCustomAmount === "number"
+      ? String(draft.answers.culinaryBudgetCustomAmount)
+      : "",
+  );
 
   useEffect(() => {
     bookingDraftStore.set(draft);
@@ -214,8 +222,14 @@ export function BookingQuestionnaire({
 
 
   useEffect(() => {
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
+    // Reset to the top after the new step or stage has laid out so the
+    // progress indicator and heading sit clear of the sticky header.
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      headingRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [step, stage]);
 
   function updateAnswers(patch: Partial<Record<string, unknown>>) {
     setDraft((current) => ({
@@ -341,6 +355,21 @@ export function BookingQuestionnaire({
       }
     }
 
+    if (step === 3 && draft.answers.experienceType === "private-dining") {
+      add(validateCulinaryBudget(
+        {
+          ...draft.answers,
+          // Validate the raw entry so a half-typed or invalid amount is reported.
+          culinaryBudgetCustomAmount:
+            draft.answers.culinaryBudgetSelection === "custom"
+              ? customBudgetInput
+              : draft.answers.culinaryBudgetCustomAmount,
+        },
+        "",
+        { required: true },
+      ));
+    }
+
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -348,12 +377,21 @@ export function BookingQuestionnaire({
   function continueStep() {
     setFinalStatus("");
     if (!validateCurrentStep()) return;
+    if (returnToReview) {
+      setReturnToReview(false);
+      setStage("review");
+      return;
+    }
     setStep((current) => Math.min(current + 1, names.length - 1));
   }
 
   function editStep(index: number) {
     setErrors({});
     setFinalStatus("");
+    if (stage === "review") {
+      setReturnToReview(true);
+      setStage("questionnaire");
+    }
     setStep(index);
   }
 
@@ -716,24 +754,91 @@ export function BookingQuestionnaire({
           </div>
         );
       }
+      if (draft.answers.experienceType === "private-dining") {
+        return (
+          <div className="booking-address-grid">
+            {renderCulinaryBudgetField()}
+          </div>
+        );
+      }
       const budgetField =
-        draft.answers.experienceType === "private-dining"
-          ? ["perGuestBudget", "Per-guest budget preference"] as const
-          : draft.answers.experienceType === "meal-prep"
-            ? ["weeklyBudget", "Weekly budget preference"] as const
-            : ["perParticipantBudget", "Per-participant budget preference"] as const;
+        draft.answers.experienceType === "meal-prep"
+          ? ["weeklyBudget", "Weekly budget preference"] as const
+          : ["perParticipantBudget", "Per-participant budget preference"] as const;
       return (
         <div className="booking-address-grid">
-          {draft.answers.experienceType === "private-dining"
-            ? renderBudgetField(budgetField[0], budgetField[1], draft.answers.perGuestBudget)
-            : draft.answers.experienceType === "meal-prep"
-              ? renderBudgetField(budgetField[0], budgetField[1], draft.answers.weeklyBudget)
-              : renderBudgetField(budgetField[0], budgetField[1], draft.answers.perParticipantBudget)}
+          {draft.answers.experienceType === "meal-prep"
+            ? renderBudgetField(budgetField[0], budgetField[1], draft.answers.weeklyBudget)
+            : renderBudgetField(budgetField[0], budgetField[1], draft.answers.perParticipantBudget)}
         </div>
       );
     }
 
     return null;
+  }
+
+  function selectCulinaryBudget(selection: CulinaryBudgetOptionId) {
+    if (draft.answers.experienceType !== "private-dining") return;
+    const parsed = parseCustomCulinaryBudgetAmount(customBudgetInput);
+    updateAnswers(culinaryBudgetAnswerFields(selection, parsed.ok ? parsed.amountUsd : undefined));
+  }
+
+  function updateCustomBudgetInput(raw: string) {
+    setCustomBudgetInput(raw);
+    if (draft.answers.experienceType !== "private-dining") return;
+    const parsed = parseCustomCulinaryBudgetAmount(raw);
+    updateAnswers(culinaryBudgetAnswerFields("custom", parsed.ok ? parsed.amountUsd : undefined));
+  }
+
+  function renderCulinaryBudgetField() {
+    if (draft.answers.experienceType !== "private-dining") return null;
+    const selection = draft.answers.culinaryBudgetSelection;
+    const copy = privateDiningCulinaryBudget.copy;
+    return (
+      <fieldset
+        className="booking-choice-fieldset booking-field-wide booking-budget-fieldset"
+        aria-describedby={errors.culinaryBudgetSelection ? "culinaryBudgetSelection-error culinaryBudget-disclosure" : "culinaryBudget-disclosure"}
+      >
+        <legend>{copy.fieldLabel}</legend>
+        <div className="booking-choice-grid booking-budget-grid" role="radiogroup" aria-label={copy.fieldLabel} aria-invalid={Boolean(errors.culinaryBudgetSelection)}>
+          {privateDiningCulinaryBudget.options.map((option) => (
+            <label className={`booking-choice${selection === option.id ? " is-selected" : ""}${option.kind === "flexible" ? " booking-choice--wide" : ""}`} key={option.id}>
+              <input
+                type="radio"
+                name="culinaryBudgetSelection"
+                value={option.id}
+                checked={selection === option.id}
+                onChange={() => selectCulinaryBudget(option.id)}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {errors.culinaryBudgetSelection ? <span className="booking-field-error" id="culinaryBudgetSelection-error">{errors.culinaryBudgetSelection}</span> : null}
+        {selection === "custom" ? (
+          <label className="booking-field booking-field-wide booking-budget-custom" htmlFor="culinaryBudgetCustomAmount">
+            <span>{copy.customAmountLabel}</span>
+            <div className="booking-currency-input">
+              <span aria-hidden="true">$</span>
+              <input
+                id="culinaryBudgetCustomAmount"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={String(privateDiningCulinaryBudget.minimumPerGuestUsd)}
+                value={customBudgetInput}
+                onChange={(event) => updateCustomBudgetInput(event.target.value)}
+                aria-invalid={Boolean(errors.culinaryBudgetCustomAmount)}
+                aria-describedby={errors.culinaryBudgetCustomAmount ? "culinaryBudgetCustomAmount-error" : "culinaryBudgetCustomAmount-hint"}
+              />
+            </div>
+            {errors.culinaryBudgetCustomAmount
+              ? <span className="booking-field-error" id="culinaryBudgetCustomAmount-error">{errors.culinaryBudgetCustomAmount}</span>
+              : <span className="booking-field-hint" id="culinaryBudgetCustomAmount-hint">Minimum ${privateDiningCulinaryBudget.minimumPerGuestUsd} per guest.</span>}
+          </label>
+        ) : null}
+        <p className="booking-preference-note booking-budget-disclosure" id="culinaryBudget-disclosure">{copy.disclosure}</p>
+      </fieldset>
+    );
   }
 
   function renderTasteFields() {
@@ -777,7 +882,7 @@ export function BookingQuestionnaire({
     );
   }
 
-  function renderBudgetField(field: "perGuestBudget" | "weeklyBudget" | "totalEventBudget" | "perParticipantBudget", label: string, value: BudgetPreference | undefined) {
+  function renderBudgetField(field: "weeklyBudget" | "totalEventBudget" | "perParticipantBudget", label: string, value: BudgetPreference | undefined) {
     return (
       <fieldset className="booking-choice-fieldset booking-field-wide">
         <legend>{label}</legend>
@@ -794,80 +899,103 @@ export function BookingQuestionnaire({
     );
   }
 
-  function locationSummary() {
-    if (draft.serviceLocation?.kind === "preliminary-location") {
-      return [
-        draft.serviceLocation.city,
-        draft.serviceLocation.stateOrRegion,
-        draft.serviceLocation.postalCode,
-        draft.serviceLocation.country,
-      ].filter(Boolean).join(", ");
-    }
-    if (draft.serviceLocation?.kind === "temporary-address") {
-      const address = draft.serviceLocation.address;
-      return [address.addressLine1, address.addressLine2, address.city, address.stateOrRegion, address.postalCode, address.country].filter(Boolean).join(", ");
-    }
-    if (draft.serviceLocation?.kind === "saved-address") {
-      return "Saved address selected";
-    }
-    return "Not provided";
-  }
+  const reviewGroups = useMemo(
+    () => buildReviewGroups(draft, { chefName: chefContext?.chefName }),
+    [draft, chefContext?.chefName],
+  );
+  const budgetSummary = useMemo(() => summarizeDraftBudget(draft), [draft]);
+  const experienceSlug = experience.id;
+  const conciergeHref = `/our-chefs/concierge?draftId=${encodeURIComponent(draft.draftId)}&experience=${encodeURIComponent(experienceSlug)}&discoveryPath=concierge`;
+  const discoverHref = `/our-chefs/discover?experience=${encodeURIComponent(experienceSlug)}&draftId=${encodeURIComponent(draft.draftId)}&discoveryPath=marketplace`;
+  const selectedChefId = draft.matching.kind === "marketplace" ? draft.matching.selectedChefId : undefined;
+  const selectedChefIsDevelopment =
+    selectedChefId === developmentChefProfileId || (chefContext?.developmentOnly === true && chefContext.chefId === selectedChefId);
 
-  function reviewSection(title: string, items: readonly (readonly [string, string])[], targetStep: number) {
+  function renderReviewGroup(group: ReviewGroup, options: { compact?: boolean } = {}) {
+    const headingId = `review-${group.id}`;
     return (
-      <section className="booking-review-section" aria-labelledby={`review-${targetStep}`}>
-        <div className="booking-review-heading">
-          <h3 id={`review-${targetStep}`}>{title}</h3>
-          <button className="booking-edit-button" type="button" onClick={() => editStep(targetStep)}>Edit</button>
+      <section className={`booking-review-group${options.compact ? " booking-review-group--compact" : ""}`} aria-labelledby={headingId} key={group.id}>
+        <div className="booking-review-group-heading">
+          <h3 id={headingId}>{group.title}</h3>
+          {group.step !== null ? (
+            <button className="booking-edit-button" type="button" onClick={() => editStep(group.step as number)} aria-label={`Edit ${group.title.toLowerCase()}`}>Edit</button>
+          ) : null}
         </div>
         <dl>
-          {items.map(([label, value]) => (
-            <div key={label}><dt>{label}</dt><dd>{value || "Not provided"}</dd></div>
+          {group.items.map((item) => (
+            <div key={`${group.id}-${item.label}`}>
+              <dt>{item.label}</dt>
+              <dd>
+                <span>{item.value}</span>
+                {item.step !== undefined && item.step !== group.step ? (
+                  <button className="booking-inline-edit" type="button" onClick={() => editStep(item.step as number)} aria-label={`Edit ${item.label.toLowerCase()}`}>Edit</button>
+                ) : null}
+              </dd>
+            </div>
           ))}
         </dl>
       </section>
     );
   }
 
-  function renderReview() {
-    const answers = draft.answers;
-    if (answers.experienceType === "private-dining") {
+  function renderMatchingCard() {
+    if (draft.matching.kind === "concierge") {
       return (
-        <>
-          {reviewSection("Details", [["Service location", locationSummary()], ["Requested date", answers.requestedDate ?? ""], ["Requested time", answers.requestedTime ?? ""], ["Guest count", String(answers.guestCount ?? "")]], 0)}
-          {reviewSection("Occasion", [["Occasion", displayValue(answers.occasion)]], 1)}
-          {reviewSection("Tastes", [["Cuisine preference", answers.cuisinePreference ?? ""], ["Dietary preferences", displayValue(answers.dietaryPreferences)], ["Food allergies", answers.foodAllergies ?? ""], ["Additional requests", answers.additionalRequests ?? ""]], 2)}
-          {reviewSection("Investment", [["Per-guest budget preference", answers.perGuestBudget ? budgetLabels[answers.perGuestBudget] : "Undecided"]], 3)}
-        </>
+        <section className="booking-review-group booking-review-matching" aria-labelledby="review-matching">
+          <div className="booking-review-group-heading">
+            <h3 id="review-matching">Your concierge</h3>
+            <Link className="booking-edit-button" href={conciergeHref}>Edit preferences</Link>
+          </div>
+          <div className="booking-matching-identity">
+            <span className="booking-matching-mark" aria-hidden="true">C</span>
+            <div>
+              <p className="booking-matching-name">Cheffin Concierge</p>
+              <p className="booking-matching-note">Our team will use your preferences to help shape your experience and present chef options for your review.</p>
+            </div>
+          </div>
+          <dl>
+            {reviewGroups[2].items.filter((item) => item.label !== "Matching").map((item) => (
+              <div key={item.label}><dt>{item.label}</dt><dd><span>{item.value}</span></dd></div>
+            ))}
+          </dl>
+          <button type="button" className="booking-text-action" onClick={() => setStage("matching")}>Choose a chef instead</button>
+        </section>
       );
     }
-    if (answers.experienceType === "meal-prep") {
+    if (selectedChefId) {
       return (
-        <>
-          {reviewSection("Details", [["Service location", locationSummary()], ["Preferred start date", answers.preferredStartDate ?? ""]], 0)}
-          {reviewSection("Household", [["Household size", String(answers.householdSize ?? "")], ["Service frequency", displayValue(answers.serviceFrequency)], ["Meal portions", String(answers.mealPortions ?? "")]], 1)}
-          {reviewSection("Preferences", [["Nutrition preferences", answers.nutritionPreferences ?? ""], ["Dietary preferences", displayValue(answers.dietaryPreferences)], ["Food allergies", answers.foodAllergies ?? ""], ["Additional requests", answers.additionalRequests ?? ""]], 3)}
-          {reviewSection("Investment", [["Weekly budget preference", answers.weeklyBudget ? budgetLabels[answers.weeklyBudget] : "Undecided"]], 3)}
-        </>
-      );
-    }
-    if (answers.experienceType === "events") {
-      return (
-        <>
-          {reviewSection("Details", [["Service location", locationSummary()], ["Requested date", answers.requestedDate ?? ""], ["Requested time", answers.requestedTime ?? ""], ["Estimated guest count", String(answers.estimatedGuestCount ?? "")]], 0)}
-          {reviewSection("Event", [["Event type", displayValue(answers.eventType)]], 1)}
-          {reviewSection("Service", [["Service style", displayValue(answers.serviceStyle)], ["Staffing preferences", answers.staffingPreferences ?? ""]], 2)}
-          {reviewSection("Preferences and investment", [["Cuisine preference", answers.cuisinePreference ?? ""], ["Dietary preferences", displayValue(answers.dietaryPreferences)], ["Food allergies", answers.foodAllergies ?? ""], ["Additional requests", answers.additionalRequests ?? ""], ["Total event budget preference", answers.totalEventBudget ? budgetLabels[answers.totalEventBudget] : "Undecided"]], 3)}
-        </>
+        <section className="booking-review-group booking-review-matching" aria-labelledby="review-matching">
+          <div className="booking-review-group-heading">
+            <h3 id="review-matching">Your chef</h3>
+            <button type="button" className="booking-edit-button" onClick={() => setStage("matching")}>Change chef selection</button>
+          </div>
+          <div className="booking-matching-identity">
+            {chefContext?.portrait ? (
+              <Image className="booking-matching-portrait" src={chefContext.portrait.src} alt={chefContext.portrait.alt} width={56} height={56} />
+            ) : (
+              <span className="booking-matching-mark" aria-hidden="true">{(chefContext?.chefName ?? selectedChefId).charAt(0).toUpperCase()}</span>
+            )}
+            <div>
+              <p className="booking-matching-name">{chefContext?.chefName ?? selectedChefId}</p>
+              <p className="booking-matching-note">
+                {selectedChefIsDevelopment
+                  ? "This is a development preview profile and cannot be submitted. Choose a verified chef or let Cheffin find your chef."
+                  : "Availability is confirmed with your chef after your request is reviewed."}
+              </p>
+              <Link className="booking-text-action" href={`/our-chefs/${encodeURIComponent(selectedChefId)}?draftId=${encodeURIComponent(draft.draftId)}`}>View chef profile</Link>
+            </div>
+          </div>
+        </section>
       );
     }
     return (
-      <>
-        {reviewSection("Details", [["Service location", locationSummary()], ["Requested date", answers.requestedDate ?? ""], ["Requested time", answers.requestedTime ?? ""], ["Participant count", String(answers.participantCount ?? "")]], 0)}
-        {reviewSection("Experience", [["Experience interest", displayValue(answers.experienceInterest)]], 1)}
-        {reviewSection("Preferences", [["Skill level", displayValue(answers.skillLevel)], ["Dietary preferences", displayValue(answers.dietaryPreferences)], ["Food allergies", answers.foodAllergies ?? ""], ["Additional requests", answers.additionalRequests ?? ""]], 2)}
-        {reviewSection("Investment", [["Per-participant budget preference", answers.perParticipantBudget ? budgetLabels[answers.perParticipantBudget] : "Undecided"]], 3)}
-      </>
+      <section className="booking-review-group booking-review-matching" aria-labelledby="review-matching">
+        <div className="booking-review-group-heading">
+          <h3 id="review-matching">Your chef</h3>
+        </div>
+        <p className="booking-matching-note">You haven&rsquo;t chosen a chef or concierge yet.</p>
+        <button type="button" className="button button-dark" onClick={() => setStage("matching")}>Choose how to find your chef</button>
+      </section>
     );
   }
 
@@ -877,10 +1005,9 @@ export function BookingQuestionnaire({
     return (
       <div className="booking-draft-recovery" role="alert">
         <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />Draft unavailable</p>
-        <h2>Continue with a fresh consultation</h2>
+        <h2>Let&rsquo;s start again</h2>
         <p>
-          This booking draft is no longer available after refresh or direct navigation.
-          Start again to create a new in-memory draft.
+          Your answers are held in this browser tab, so they are cleared by a refresh or direct navigation. Start a new request to continue.
         </p>
         <button
           type="button"
@@ -892,105 +1019,116 @@ export function BookingQuestionnaire({
             setStep(0);
           }}
         >
-          Start a new draft
+          Start a new request
         </button>
       </div>
     );
   }
 
   if (stage === "matching") {
+    const chefsAvailable = eligibleChefCount === undefined || eligibleChefCount > 0;
     return (
       <div className="booking-matching-stage">
         <header className="booking-step-heading">
-          <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />Matching approach</p>
+          <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />Your chef</p>
           <h2 ref={headingRef} tabIndex={-1}>How would you like to find your chef?</h2>
-          <p>
-            Choose the approach that feels right for you. Explore our chefs personally,
-            or allow us to curate your experience.
-          </p>
+          <p>Choose the approach that feels right for you. Either way, you&rsquo;ll review your complete request before it is submitted.</p>
         </header>
         <div className="booking-matching-grid">
           <section className="booking-matching-option" aria-labelledby="marketplace-heading">
-            <p className="eyebrow">Explore Our Chefs</p>
-            <h3 id="marketplace-heading">Discover a personal fit</h3>
-            <p>Discover chefs whose experience and culinary expertise align with your preferences.</p>
-            <Link className="button button-dark" href={`/our-chefs/discover?experience=${encodeURIComponent(experience.id)}&draftId=${encodeURIComponent(draft.draftId)}&discoveryPath=marketplace`}>
+            <p className="eyebrow">Choose Your Chef</p>
+            <h3 id="marketplace-heading">Explore chefs and select a personal fit</h3>
+            <p>
+              {chefsAvailable
+                ? "Browse chef profiles, specialties and culinary styles, then select the chef you would like to request for this experience."
+                : "Chef profiles for this experience are not yet available to browse online. You can still explore our directory, or let Cheffin find your chef."}
+            </p>
+            <Link className={`button ${chefsAvailable ? "button-dark" : "button-light"}`} href={discoverHref}>
               Explore Our Chefs <span aria-hidden="true">→</span>
             </Link>
           </section>
-          <section className="booking-matching-option" aria-labelledby="concierge-heading">
-            <p className="eyebrow">Cheffin Concierge</p>
-            <h3 id="concierge-heading">Let us curate the details</h3>
-            <p>Allow our team to help curate the right chef and experience around your needs.</p>
-            <Link className="button button-dark" href={`/our-chefs/concierge?draftId=${encodeURIComponent(draft.draftId)}&experience=${encodeURIComponent(experience.id)}&discoveryPath=concierge`}>
-              Let Us Find Your Chef <span aria-hidden="true">→</span>
+          <section className="booking-matching-option booking-matching-option--concierge" aria-labelledby="concierge-heading">
+            <p className="eyebrow">Let Cheffin Find Your Chef</p>
+            <h3 id="concierge-heading">Leave the planning to Cheffin</h3>
+            <p>Share what matters most to you and our concierge team will help shape the experience and present chef options for your review.</p>
+            <Link className="button button-dark" href={conciergeHref}>
+              Continue with Concierge <span aria-hidden="true">→</span>
             </Link>
           </section>
         </div>
-        <button type="button" className="booking-back-button" onClick={() => setStage("questionnaire")}>
-          Back to questionnaire review
-        </button>
+        <div className="booking-questionnaire-actions">
+          <button type="button" className="booking-back-button" onClick={() => setStage("questionnaire")}>Back to your answers</button>
+          {(selectedChefId || draft.matching.kind === "concierge") ? (
+            <button type="button" className="booking-text-action" onClick={() => setStage("review")}>Keep current selection and review</button>
+          ) : null}
+        </div>
       </div>
     );
   }
 
   if (stage === "review") {
+    const canSubmit = Boolean(user) && !submitting && !selectedChefIsDevelopment && (selectedChefId !== undefined || draft.matching.kind === "concierge");
     return (
-      <div className="booking-unified-review">
-        <header className="booking-step-heading">
-          <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />Unified request review</p>
-          <h2 tabIndex={-1}>Review your completed consultation</h2>
-        </header>
-        <div className="booking-review">{renderReview()}</div>
-        {draft.matching.kind === "marketplace" && draft.matching.selectedChefId ? (
-          <>
-            <p className="booking-context-note">
-              Preferred chef selection: <strong>{chefContext?.chefName ?? draft.matching.selectedChefId}</strong>.
-              Availability and assignment have not been confirmed.
-            </p>
-            <button
-              type="button"
-              className="booking-edit-button"
-              onClick={() => {
-                const updated: BookingDraft = {
-                  ...draft,
-                  matching: { kind: "marketplace" },
-                  updatedAt: new Date().toISOString(),
-                };
-                setDraft(updated);
-                bookingDraftStore.set(updated);
-              }}
-            >
-              Remove selected chef
-            </button>
-          </>
-        ) : null}
-        {draft.matching.kind === "concierge" ? (
-          <div className="booking-review-section">
-            <h3>Concierge preferences</h3>
-            <p className="booking-context-note">
-              {draft.conciergePreferences?.desiredInvolvement
-                ? `Involvement: ${draft.conciergePreferences.desiredInvolvement}. `
-                : ""}
-              {draft.conciergePreferences?.preferredCommunicationChannel
-                ? `Communication: ${draft.conciergePreferences.preferredCommunicationChannel}. `
-                : ""}
-              No concierge or chef has been assigned.
-            </p>
-          </div>
-        ) : null}
-        {finalStatus ? <p className="booking-final-status" role="status">{finalStatus}</p> : null}
-        <div className="booking-questionnaire-actions">
-          <button type="button" className="booking-back-button" onClick={() => setStage("matching")} disabled={submitting}>Change matching approach</button>
-          <button
-            type="button"
-            className="button button-dark"
-            onClick={handleBookingSubmission}
-            disabled={submitting || !user}
-          >
-            {submitting ? "Submitting..." : user ? "Submit Booking" : "Sign In to Submit"}
-          </button>
+      <div className="booking-review-layout">
+        <div className="booking-review-main">
+          <header className="booking-step-heading booking-review-intro">
+            <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />Review</p>
+            <h2 ref={headingRef} tabIndex={-1}>Review your request.</h2>
+            <p>Every detail, thoughtfully considered.</p>
+          </header>
+          {renderReviewGroup(reviewGroups[0])}
+          {renderReviewGroup(reviewGroups[1])}
+          {renderMatchingCard()}
         </div>
+
+        <aside className="booking-review-aside" aria-label="Request summary">
+          <div className="booking-review-panel">
+            <div className="booking-review-photo">
+              <Image
+                src={experience.imageSrc}
+                alt={experience.imageAlt}
+                fill
+                sizes="(max-width: 900px) 100vw, 380px"
+                style={{ objectPosition: experience.imagePosition }}
+              />
+              <div className="booking-review-photo-copy">
+                <p className="booking-sidebar-kicker">Your experience</p>
+                <h3>{experience.title}</h3>
+              </div>
+            </div>
+            <div className="booking-review-panel-body">
+              <p className="booking-review-panel-description">{experience.cardDescription}</p>
+              <dl className="booking-review-panel-facts">
+                <div><dt>{budgetSummary.label}</dt><dd>{budgetSummary.value}</dd></div>
+                {experience.canonicalId === "private-dining" ? (
+                  <div><dt>Culinary menus</dt><dd>{privateDiningCulinaryBudget.copy.experienceStartingAt}</dd></div>
+                ) : null}
+              </dl>
+              <p className="booking-review-disclosure">
+                Your personalized proposal will include labor, booking charges, chef travel, applicable taxes and any selected enhancements.
+              </p>
+              {finalStatus ? <p className="booking-final-status" role="alert">{finalStatus}</p> : null}
+              {user ? (
+                <button
+                  type="button"
+                  className="button button-dark booking-review-submit"
+                  onClick={handleBookingSubmission}
+                  disabled={!canSubmit}
+                  aria-busy={submitting}
+                >
+                  {submitting ? "Submitting your request…" : "Submit Request"}
+                </button>
+              ) : (
+                <Link className="button button-dark booking-review-submit" href="/signin">
+                  Sign in to submit
+                </Link>
+              )}
+              <p className="booking-review-submit-note">
+                Submitting your request does not confirm a reservation or require payment at this stage.
+              </p>
+            </div>
+          </div>
+        </aside>
       </div>
     );
   }
@@ -1001,6 +1139,7 @@ export function BookingQuestionnaire({
         <div className="booking-progress" aria-label={`Step ${step + 1} of ${names.length}: ${names[step]}`}>
           <div className="booking-progress-meta">
             <span>Step {step + 1} of {names.length}</span>
+            <strong>{names[step]}</strong>
           </div>
           <div className="booking-progress-track" role="progressbar" aria-valuemin={1} aria-valuemax={names.length} aria-valuenow={step + 1} aria-valuetext={`${names[step]}, step ${step + 1} of ${names.length}`}>
             <span style={{ width: `${completedProgress}%` }} />
@@ -1010,6 +1149,9 @@ export function BookingQuestionnaire({
         <form className="booking-questionnaire-form" noValidate onSubmit={(event) => { event.preventDefault(); if (step === names.length - 1) finalizeDraft(); else continueStep(); }}>
           <header className="booking-step-heading">
             <h2 ref={headingRef} tabIndex={-1}>{stepEditorial(experience.canonicalId, step)}</h2>
+            {stepSupportingCopy(experience.canonicalId, step) ? (
+              <p className="booking-step-supporting">{stepSupportingCopy(experience.canonicalId, step)}</p>
+            ) : null}
           </header>
 
           {errorMessages(errors).length ? (
@@ -1021,12 +1163,10 @@ export function BookingQuestionnaire({
 
           {step === names.length - 1 ? (
             <div className="booking-review">
-              {renderReview()}
+              {renderReviewGroup(reviewGroups[0], { compact: true })}
+              {renderReviewGroup(reviewGroups[1], { compact: true })}
               {chefContext ? (
-                <p className="booking-context-note">Your selected chef context: <strong>{chefContext.chefName}</strong>. Availability for this date has not been confirmed.</p>
-              ) : null}
-              {discoveryPath === "concierge" ? (
-                <p className="booking-context-note">You began through the concierge pathway. No concierge has been assigned or contacted.</p>
+                <p className="booking-context-note">Requesting <strong>{chefContext.chefName}</strong>. Availability is confirmed after your request is reviewed.</p>
               ) : null}
               {finalStatus ? <p className="booking-final-status" role="status">{finalStatus}</p> : null}
             </div>
@@ -1035,13 +1175,13 @@ export function BookingQuestionnaire({
           <div className="booking-questionnaire-actions">
             {step > 0 ? <button type="button" className="booking-back-button" onClick={() => setStep((current) => Math.max(current - 1, 0))}>Back</button> : null}
             {step === names.length - 1 ? (
-              <button type="submit" className="button button-dark">Complete local review <span aria-hidden="true">→</span></button>
+              <button type="submit" className="button button-dark">Choose your chef <span aria-hidden="true">→</span></button>
             ) : (
-              <button type="submit" className="button button-dark">Continue <span aria-hidden="true">→</span></button>
+              <button type="submit" className="button button-dark">{returnToReview ? "Save and return to review" : "Continue"} <span aria-hidden="true">→</span></button>
             )}
           </div>
         </form>
-        <p className="booking-refresh-note">This draft is held only while this page remains open. Refreshing or leaving may remove unsaved information.</p>
+        <p className="booking-refresh-note">Your answers are held in this browser tab until you submit your request. Refreshing or closing the page will clear them.</p>
       </div>
 
       <aside className="booking-questionnaire-sidebar" aria-label="Experience summary">
@@ -1051,7 +1191,8 @@ export function BookingQuestionnaire({
             src={experience.imageSrc}
             alt={experience.imageAlt}
             fill
-            sizes="(max-width: 900px) 100vw, 34vw"
+            loading="eager"
+            sizes="(max-width: 900px) 100vw, 55vw"
             style={{ objectPosition: experience.imagePosition }}
           />
           <div className="booking-sidebar-overlay" aria-hidden="true" />

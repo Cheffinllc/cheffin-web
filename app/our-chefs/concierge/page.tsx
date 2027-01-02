@@ -45,37 +45,31 @@ export default async function ChefConciergePage({
                 <li aria-current="page">Find My Chef</li>
               </ol>
             </nav>
-            <header className="chef-page-heading">
-              <p className="eyebrow">
-                <span className="eyebrow-line" aria-hidden="true" />
-                A More Personal Way To Begin
-              </p>
-              <h1 id="chef-concierge-title">Let Us Find Your Chef</h1>
-              <p>
-                Share a little about the experience you have in mind. Cheffin
-                concierge matching is in development, and this page does not
-                send a request or assign a chef.
-              </p>
-            </header>
-
-            <div className="chef-concierge-grid">
-              <aside className="chef-concierge-aside">
-                <p className="eyebrow">
-                  <span className="eyebrow-line" aria-hidden="true" />
-                  Thoughtfully Matched
-                </p>
-                <h2>A good conversation starts with what matters to you.</h2>
-                <p>
-                  The future matching journey is being shaped to consider your
-                  experience type, market, timing, gathering and culinary
-                  preferences. No chef data or booking service is connected
-                  here.
-                </p>
-                <Link className="text-link" href="/our-chefs/discover">
-                  Explore Our Chefs
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              </aside>
+            <div className="chef-concierge-grid chef-concierge-grid--compact">
+              <div className="chef-concierge-intro">
+                <header className="chef-page-heading">
+                  <p className="eyebrow">
+                    <span className="eyebrow-line" aria-hidden="true" />
+                    A More Personal Way To Begin
+                  </p>
+                  <h1 id="chef-concierge-title">Let Us Find Your Chef</h1>
+                  <p>
+                    Share a little about the experience you have in mind. You&rsquo;ll
+                    review your complete request before it is submitted.
+                  </p>
+                </header>
+                <aside className="chef-concierge-aside">
+                  <h2>Leave the planning to Cheffin.</h2>
+                  <p>
+                    Tell us what matters most to you. We&rsquo;ll use your
+                    preferences to help shape your experience.
+                  </p>
+                  <Link className="text-link" href="/our-chefs/discover">
+                    Explore Our Chefs
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </aside>
+              </div>
               <ConciergeDraftForm draftId={draftId} />
             </div>
           </Container>

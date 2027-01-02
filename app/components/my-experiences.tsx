@@ -1,226 +1,173 @@
 /**
- * Phase 012E-2: My Experiences - Customer Bookings List
- * Displays all customer bookings with status, filters, and links to details
+ * My Experiences — the customer's persisted bookings as editorial cards with
+ * lifecycle filters. Data comes from the customer-scoped bookings query plus a
+ * single batched answers lookup for occasion titles.
  */
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { fetchCustomerBookings } from '@/lib/booking-backend-integration';
-import { formatDate } from '@/lib/booking-presentation';
-import type { Booking } from '@/lib/booking-backend-integration';
+import { fetchAnswersForBookings, fetchCustomerBookings, type Booking } from '@/lib/booking-backend-integration';
+import { getExperienceById } from '@/app/experience-config';
+import {
+  answersToMap,
+  customerStatusLabel,
+  dateLabel,
+  experienceFilters,
+  experienceName,
+  experienceTitle,
+  formatBookingDate,
+  formatBookingLocation,
+  formatBookingTime,
+  formatPartySize,
+  matchesFilter,
+  occasionFromAnswers,
+  statusGroup,
+  type ExperienceFilter,
+} from '@/app/experience-portal-content';
+import { PortalNotice, SignInRequired } from './experience-portal-states';
+
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; bookings: Booking[]; occasions: Record<string, string | undefined> };
+
+const emptyCopy: Record<ExperienceFilter, { title: string; message: string }> = {
+  all: { title: 'Your first experience awaits.', message: 'When you submit a request, it will appear here with every detail in one place.' },
+  planning: { title: 'Nothing in planning right now.', message: 'Requests and proposals in progress will gather here.' },
+  upcoming: { title: 'No confirmed experiences yet.', message: 'Once a proposal is accepted and confirmed, your upcoming experience will appear here.' },
+  past: { title: 'No past experiences yet.', message: 'Completed experiences will live here as memories to return to.' },
+};
 
 export function MyExperiences() {
   const { user, loading: authLoading, client } = useAuth();
-
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [filter, setFilter] = useState<ExperienceFilter>('all');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!user || !client || authLoading) return;
-
-    async function loadBookings() {
-      try {
-        setLoading(true);
-        const result = await fetchCustomerBookings(client!);
-
-        if (result.bookings) {
-          setBookings(result.bookings);
-        }
-        if (result.error || result.userMessage) {
-          setError(result.userMessage || 'Failed to load bookings');
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to load bookings';
-        setError(message);
-      } finally {
-        setLoading(false);
+    if (authLoading || !user || !client) return;
+    let cancelled = false;
+    (async () => {
+      const result = await fetchCustomerBookings(client);
+      if (cancelled) return;
+      if (!result.bookings) {
+        setState({ kind: 'error', message: result.userMessage || 'We could not load your experiences.' });
+        return;
       }
+      const answers = await fetchAnswersForBookings(client, result.bookings.map((b) => b.id));
+      if (cancelled) return;
+      const occasions: Record<string, string | undefined> = {};
+      for (const booking of result.bookings) {
+        const own = answers.answers.filter((a) => a.booking_id === booking.id);
+        occasions[booking.id] = occasionFromAnswers(booking.experience, answersToMap(own));
+      }
+      setState({ kind: 'ready', bookings: result.bookings, occasions });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, user, client, attempt]);
+
+  const counts = useMemo(() => {
+    const base: Record<ExperienceFilter, number> = { all: 0, planning: 0, upcoming: 0, past: 0 };
+    if (state.kind !== 'ready') return base;
+    for (const booking of state.bookings) {
+      for (const f of experienceFilters) if (matchesFilter(booking.status, f.id)) base[f.id] += 1;
     }
+    return base;
+  }, [state]);
 
-    loadBookings();
-  }, [user, client, authLoading]);
-
-  if (!user && !authLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-ivory p-6">
-        <div className="text-center">
-          <h2 className="text-xl font-serif text-charcoal mb-4">Authentication Required</h2>
-          <p className="text-stone mb-6">Please sign in to view your bookings.</p>
-          <Link href="/signin?returnTo=/my-experiences" className="inline-block px-6 py-3 bg-charcoal text-ivory hover:bg-opacity-90">
-            Sign In
-          </Link>
-        </div>
-      </div>
-    );
+  if (!authLoading && !user) {
+    return <SignInRequired returnTo="/my-experiences" />;
   }
 
-  const filteredBookings =
-    statusFilter === 'all' ? bookings : bookings.filter((b) => b.status === statusFilter);
+  const visible = state.kind === 'ready' ? state.bookings.filter((b) => matchesFilter(b.status, filter)) : [];
 
   return (
-    <div className="min-h-screen bg-ivory">
-      {/* Header */}
-      <div className="border-b border-stone bg-white">
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          <h1 className="text-3xl font-serif text-charcoal mb-2">My Bookings</h1>
-          <p className="text-stone">View and manage your experience bookings</p>
-        </div>
+    <section className="portal-list" aria-labelledby="my-experiences-title">
+      <header className="portal-page-heading">
+        <p className="eyebrow"><span className="eyebrow-line" aria-hidden="true" />My Experiences</p>
+        <h1 id="my-experiences-title">My Experiences</h1>
+        <p className="portal-lede">Moments to look forward to. Memories to return to.</p>
+      </header>
+
+      <div className="portal-filters" role="tablist" aria-label="Filter experiences">
+        {experienceFilters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            className={`portal-filter${filter === f.id ? ' is-active' : ''}`}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+            {state.kind === 'ready' ? <span className="portal-filter-count">{counts[f.id]}</span> : null}
+          </button>
+        ))}
       </div>
 
-      {/* Content */}
-      <div className="max-w-4xl mx-auto px-6 py-12">
-        {error && (
-          <div className="mb-8 p-4 bg-red-50 border border-red-200 rounded">
-            <p className="text-red-800">{error}</p>
-          </div>
-        )}
-
-        {/* Filters */}
-        <div className="mb-8 flex gap-2">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              statusFilter === 'all'
-                ? 'bg-charcoal text-ivory'
-                : 'bg-white text-charcoal border border-stone hover:bg-stone/10'
-            }`}
-          >
-            All Bookings
-          </button>
-          <button
-            onClick={() => setStatusFilter('draft')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              statusFilter === 'draft'
-                ? 'bg-charcoal text-ivory'
-                : 'bg-white text-charcoal border border-stone hover:bg-stone/10'
-            }`}
-          >
-            In Progress
-          </button>
-          <button
-            onClick={() => setStatusFilter('confirmed')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              statusFilter === 'confirmed'
-                ? 'bg-charcoal text-ivory'
-                : 'bg-white text-charcoal border border-stone hover:bg-stone/10'
-            }`}
-          >
-            Confirmed
-          </button>
-          <button
-            onClick={() => setStatusFilter('completed')}
-            className={`px-4 py-2 rounded text-sm font-medium transition-colors ${
-              statusFilter === 'completed'
-                ? 'bg-charcoal text-ivory'
-                : 'bg-white text-charcoal border border-stone hover:bg-stone/10'
-            }`}
-          >
-            Completed
-          </button>
-        </div>
-
-        {/* Bookings List */}
-        {loading ? (
-          <div className="text-center py-12">
-            <p className="text-stone">Loading your bookings...</p>
-          </div>
-        ) : filteredBookings.length === 0 ? (
-          <div className="text-center py-12 bg-white p-8 rounded border border-stone">
-            <p className="text-stone mb-4">No bookings found</p>
-            <Link href="/book" className="inline-block px-6 py-2 bg-charcoal text-ivory hover:bg-opacity-90">
-              Book an Experience
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredBookings.map((booking) => (
-              <Link
-                key={booking.id}
-                href={`/my-experiences/${booking.id}`}
-                className="block bg-white p-6 rounded border border-stone hover:shadow-lg transition-shadow"
-              >
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-serif text-charcoal">{getExperienceName(booking.experience)}</h3>
-                    <p className="text-sm text-stone mt-1">Reference: {booking.reference}</p>
+      {authLoading || state.kind === 'loading' ? (
+        <PortalNotice eyebrow="My Experiences" title="One moment." message="We're gathering your experiences." busy />
+      ) : state.kind === 'error' ? (
+        <PortalNotice
+          eyebrow="My Experiences"
+          title="We couldn't load your experiences."
+          message={state.message}
+          tone="error"
+          actions={[{ label: 'Try again', onClick: () => { setState({ kind: 'loading' }); setAttempt((n) => n + 1); }, primary: true }]}
+        />
+      ) : visible.length === 0 ? (
+        <PortalNotice
+          eyebrow="My Experiences"
+          title={emptyCopy[filter].title}
+          message={emptyCopy[filter].message}
+          actions={[
+            { label: 'Explore Experiences', href: '/experiences', primary: true },
+            ...(filter !== 'all' && state.bookings.length > 0 ? [{ label: 'View all experiences', onClick: () => setFilter('all') }] : []),
+          ]}
+        />
+      ) : (
+        <ul className="portal-card-grid" role="tabpanel">
+          {visible.map((booking) => {
+            const experience = getExperienceById(booking.experience);
+            const occasion = state.occasions[booking.id];
+            const title = experienceTitle(booking.experience, occasion);
+            const date = formatBookingDate(booking.requested_date);
+            const time = formatBookingTime(booking.requested_time);
+            const party = formatPartySize(booking.experience, booking.guest_count);
+            const location = formatBookingLocation(booking);
+            const group = statusGroup(booking.status);
+            return (
+              <li key={booking.id} className={`portal-card portal-card--${group}`}>
+                <Link href={`/my-experiences/${encodeURIComponent(booking.id)}`} className="portal-card-link" aria-label={`View experience: ${title}`}>
+                  <div className="portal-card-media">
+                    {experience ? (
+                      <Image src={experience.imageSrc} alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 400px" style={{ objectPosition: experience.imagePosition }} />
+                    ) : null}
+                    <span className="portal-status">{customerStatusLabel(booking.status)}</span>
                   </div>
-                  <span className={`px-3 py-1 rounded text-sm font-medium ${getStatusBadgeClass(booking.status)}`}>
-                    {formatStatus(booking.status)}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <div>
-                    <p className="text-xs text-stone font-medium">Requested</p>
-                    <p className="text-charcoal">{formatDate(booking.created_at)}</p>
+                  <div className="portal-card-body">
+                    <p className="portal-card-kicker">{experienceName(booking.experience)}</p>
+                    <h2 className="portal-card-title">{title}</h2>
+                    <dl className="portal-card-facts">
+                      {date ? <div><dt>{dateLabel(booking.status)}</dt><dd>{date}{time ? ` · ${time}` : ''}</dd></div> : null}
+                      {party ? <div><dt>Party</dt><dd>{party}</dd></div> : null}
+                      {location ? <div><dt>Location</dt><dd>{location}</dd></div> : null}
+                      <div><dt>Reference</dt><dd className="portal-mono">{booking.reference}</dd></div>
+                    </dl>
+                    <span className="portal-card-action">View Experience <span aria-hidden="true">→</span></span>
                   </div>
-                  <div>
-                    <p className="text-xs text-stone font-medium">Service Date</p>
-                    <p className="text-charcoal">
-                      {formatDate(booking.requested_date)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-stone font-medium">Guest Count</p>
-                    <p className="text-charcoal">{booking.guest_count || '-'}</p>
-                  </div>
-                </div>
-
-                <p className="text-stone text-sm">View details →</p>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
-}
-
-function getExperienceName(experience: string): string {
-  const names: Record<string, string> = {
-    'private-dining': 'Private Dining',
-    'meal-prep': 'Personal Meal Prep',
-    'events-celebrations': 'Events & Celebrations',
-    'culinary-experiences': 'Culinary Experiences',
-  };
-  return names[experience] || experience;
-}
-
-function formatStatus(status: string): string {
-  const statusMap: Record<string, string> = {
-    draft: 'Draft',
-    requested: 'Under Review',
-    'under-review': 'Under Review',
-    'proposal-sent': 'Proposal Sent',
-    'proposal-accepted': 'Accepted',
-    'awaiting-deposit': 'Awaiting Deposit',
-    confirmed: 'Confirmed',
-    'in-preparation': 'In Preparation',
-    'in-progress': 'In Progress',
-    'awaiting-final-payment': 'Awaiting Payment',
-    completed: 'Completed',
-    declined: 'Declined',
-    cancelled: 'Cancelled',
-  };
-  return statusMap[status] || status;
-}
-
-function getStatusBadgeClass(status: string): string {
-  const baseClass = 'px-3 py-1 rounded text-sm font-medium';
-
-  if (['completed'].includes(status)) {
-    return `${baseClass} bg-green-50 text-green-700`;
-  }
-  if (['cancelled', 'declined'].includes(status)) {
-    return `${baseClass} bg-red-50 text-red-700`;
-  }
-  if (['confirmed', 'in-progress'].includes(status)) {
-    return `${baseClass} bg-blue-50 text-blue-700`;
-  }
-  return `${baseClass} bg-stone/10 text-charcoal`;
 }

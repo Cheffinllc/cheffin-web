@@ -8,7 +8,86 @@
  * - booking-details.tsx
  */
 
-import type { Booking } from './booking-backend-integration';
+import type { Booking, BookingAnswer } from './booking-backend-integration';
+import {
+  summarizePrivateDiningBudget,
+  type BudgetPreference,
+  type PrivateDiningAnswers,
+} from '@/app/booking-domain';
+import { isCulinaryBudgetOptionId, privateDiningCulinaryBudget } from '@/app/commercial-config';
+
+export type PresentedBookingAnswer = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+const culinaryBudgetKeys = new Set([
+  'culinaryBudgetBasis',
+  'culinaryBudgetCurrency',
+  'culinaryBudgetSelection',
+  'culinaryBudgetCustomAmount',
+]);
+
+const answerLabels: Record<string, string> = {
+  perGuestBudget: 'Budget preference',
+  weeklyBudget: 'Weekly budget preference',
+  totalEventBudget: 'Total event budget preference',
+  perParticipantBudget: 'Per-participant budget preference',
+};
+
+function humanizeQuestionId(questionId: string): string {
+  if (answerLabels[questionId]) return answerLabels[questionId];
+  const spaced = questionId.replace(/([A-Z])/g, ' $1').replace(/[_-]+/g, ' ').trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1).toLowerCase();
+}
+
+/**
+ * Present persisted booking answers for display. The flat Private Dining
+ * culinary budget keys are collapsed into a single readable row; legacy budget
+ * categories are shown verbatim with no monetary equivalent.
+ */
+export function presentBookingAnswers(answers: readonly BookingAnswer[]): PresentedBookingAnswer[] {
+  const byKey = new Map(answers.map((answer) => [answer.question_id, answer.answer]));
+  const presented: PresentedBookingAnswer[] = [];
+  let budgetEmitted = false;
+
+  for (const answer of answers) {
+    if (answer.question_id === 'experienceType') continue;
+
+    if (culinaryBudgetKeys.has(answer.question_id)) {
+      if (budgetEmitted) continue;
+      budgetEmitted = true;
+      const selection = byKey.get('culinaryBudgetSelection');
+      const rawAmount = byKey.get('culinaryBudgetCustomAmount');
+      const amount = rawAmount !== undefined && rawAmount !== null && rawAmount !== '' ? Number(rawAmount) : undefined;
+      const budgetAnswers: Pick<PrivateDiningAnswers, 'culinaryBudgetSelection' | 'culinaryBudgetCustomAmount' | 'perGuestBudget'> = {
+        culinaryBudgetSelection: isCulinaryBudgetOptionId(selection) ? selection : undefined,
+        culinaryBudgetCustomAmount: amount !== undefined && Number.isFinite(amount) ? amount : undefined,
+        perGuestBudget: byKey.get('perGuestBudget') as BudgetPreference | undefined,
+      };
+      presented.push({
+        key: 'culinaryBudget',
+        label: privateDiningCulinaryBudget.copy.fieldLabel,
+        value: summarizePrivateDiningBudget(budgetAnswers).label,
+      });
+      continue;
+    }
+
+    if (answer.question_id === 'perGuestBudget' && byKey.has('culinaryBudgetSelection')) {
+      // Superseded by the structured culinary budget on the same record.
+      continue;
+    }
+
+    presented.push({
+      key: answer.question_id,
+      label: humanizeQuestionId(answer.question_id),
+      value: answer.answer,
+    });
+  }
+
+  return presented;
+}
 
 export type BookingPresentation = {
   id: string;

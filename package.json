@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:phase010b": "node --test tests/phase010b.test.mjs"
+    "test:phase010b": "node --test tests/phase010b.test.mjs",
+    "test:phase012v1": "node --test tests/phase012v1.test.mjs",
+    "test:phase012v2": "node --test tests/phase012v2.test.mjs",
+    "test:phase012v3": "node --test tests/phase012v3.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

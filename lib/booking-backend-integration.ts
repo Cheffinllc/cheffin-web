@@ -486,6 +486,60 @@ export async function fetchBookingDetail(
 }
 
 /**
+ * Retrieve questionnaire answers for several of the customer's own bookings in
+ * one query (used by the My Experiences list for occasion titles). Results are
+ * constrained to the supplied IDs and further protected by RLS.
+ */
+export async function fetchAnswersForBookings(
+  client: SupabaseClient<Database>,
+  bookingIds: readonly string[]
+): Promise<{ answers: BookingAnswer[]; error: BookingError | null }> {
+  if (bookingIds.length === 0) return { answers: [], error: null };
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      return { answers: [], error: new BookingError(BookingErrorCode.NOT_AUTHENTICATED) };
+    }
+    const { data, error } = await client
+      .from('booking_answers')
+      .select('*')
+      .in('booking_id', [...bookingIds]);
+    if (error) {
+      return { answers: [], error: new BookingError(BookingErrorCode.SERVER_ERROR, { details: error.message }) };
+    }
+    return { answers: (data || []) as BookingAnswer[], error: null };
+  } catch (err) {
+    return {
+      answers: [],
+      error: new BookingError(BookingErrorCode.NETWORK_ERROR, { details: err instanceof Error ? err.message : 'Unknown error' }),
+    };
+  }
+}
+
+export type ChefSummary = { id: string; name: string; title: string | null };
+
+/**
+ * Public chef identity for a booking's assigned/selected chef. The chefs table
+ * is readable by authenticated customers; only display fields are selected.
+ */
+export async function fetchChefSummary(
+  client: SupabaseClient<Database>,
+  chefId: string
+): Promise<ChefSummary | null> {
+  try {
+    const { data, error } = await client
+      .from('chefs')
+      .select('id, name, title')
+      .eq('id', chefId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as ChefSummary;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Retrieve booking status history
  */
 export async function fetchBookingStatusHistory(

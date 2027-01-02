@@ -323,6 +323,9 @@ export default function AccountPage() {
           <div className="account-section">
             <h2>Account Actions</h2>
             <div className="account-actions">
+              <Link href="/my-experiences" className="form-link">
+                My Experiences
+              </Link>
               <Link href="/forgot-password" className="form-link">
                 Change password
               </Link>
